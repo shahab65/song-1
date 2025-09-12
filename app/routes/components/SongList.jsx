@@ -12,9 +12,9 @@ import {
 import { PlayIcon, PauseCircleIcon } from '@shopify/polaris-icons';
 import { songs } from '../../constants/songs';
 
-const SongList = () => {
+const SongList = ({ onSelect }) => {
     const [playingId, setPlayingId] = useState(null);
-    const [selectedSongs, setSelectedSongs] = useState(new Set());
+    const [selectedSong, setSelectedSong] = useState(null);
     const audioRefs = useRef({});
 
     const handlePlayPause = (song) => {
@@ -34,18 +34,13 @@ const SongList = () => {
     };
 
     const handleSelect = (songId) => {
-        const newSelected = new Set(selectedSongs);
-        if (newSelected.has(songId)) {
-            newSelected.delete(songId);
-        } else {
-            newSelected.add(songId);
-        }
-        setSelectedSongs(newSelected);
+
+        setSelectedSong(songId);
     };
 
     const renderCard = (song) => {
         const isPlaying = playingId === song.id;
-        const isSelected = selectedSongs.has(song.id);
+        const isSelected = selectedSong === song.id;
 
         return (
             <Card key={song.id}>
@@ -75,7 +70,10 @@ const SongList = () => {
                     <Button
                         variant={isSelected ? 'primary' : 'secondary'}
                         fullWidth
-                        onClick={() => handleSelect(song.id)}
+                        onClick={() => {
+                            handleSelect(song.id)
+                            onSelect(window.location.origin + song.url)
+                        }}
                     >
                         {isSelected ? 'Selected' : 'Select'}
                     </Button>
@@ -92,11 +90,11 @@ const SongList = () => {
     };
 
     return (
-        <Page title="Sound Library">
+        <>
             <InlineGrid columns={{ xs: 1, sm: 2, md: 3, lg: 4 }} gap="400">
                 {songs.map((song) => renderCard(song))}
             </InlineGrid>
-        </Page>
+        </>
     );
 };
 
