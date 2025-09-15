@@ -86,13 +86,22 @@ export default function Songs() {
 
 
   useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data !== undefined) {
+      shopify.toast.show('Song saved');
+    }
+  }, [fetcher.state, shopify, fetcher.data]);
+
+  useEffect(() => {
     if (fetcher.state === "idle") {
       shopify.saveBar.hide('my-save-bar');
     }
     if (song !== metafield.value) {
       shopify.saveBar.show('my-save-bar');
     }
-  }, [fetcher.state, shopify, song, metafield.value]);
+    if (song === metafield.value) {
+      shopify.saveBar.hide('my-save-bar');
+    }
+  }, [fetcher.state, shopify, song, metafield.value, fetcher.data]);
 
   console.log('song', song)
   return <Page title="Sound Library">
