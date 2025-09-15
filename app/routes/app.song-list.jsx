@@ -116,11 +116,6 @@ export default function Songs() {
       >
         <input type="hidden" name="shopId" value={shopId} />
         <SongInput value={song} onChange={(value) => setSong(value)} name="song" />
-
-        <Button submit loading={fetcher.state !== "idle"}>
-          Write metafield on store
-        </Button>
-
       </fetcher.Form>
 
       <SongList inputSong={song} onSelect={(value) => setSong(value)} />
