@@ -2,15 +2,16 @@ import SongList from "./components/SongList";
 import SongInput from "./components/SongInput";
 import { Page, BlockStack, Button } from '@shopify/polaris';
 import { useLoaderData, useFetcher } from '@remix-run/react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { authenticate } from '../shopify.server';
 
+import { SaveBar, useAppBridge } from '@shopify/app-bridge-react';
 
 /* ---------------- Loader: fetch shop id + name ---------------- */
 export const loader = async ({ request }) => {
-    const { admin } = await authenticate.admin(request);
+  const { admin } = await authenticate.admin(request);
 
-    const response = await admin.graphql(`
+  const response = await admin.graphql(`
       query {
         shop {
           id
@@ -26,22 +27,22 @@ export const loader = async ({ request }) => {
       }
     `);
 
-    const { data } = await response.json();
+  const { data } = await response.json();
 
-    return {
-        shopId: data.shop.id,
-        shopName: data.shop.name,
-        metafield: data.shop.metafield
-    };
+  return {
+    shopId: data.shop.id,
+    shopName: data.shop.name,
+    metafield: data.shop.metafield
+  };
 };
 
 /* ---------------- Action: write metafield on the shop ---------------- */
 export const action = async ({ request }) => {
-    const { admin } = await authenticate.admin(request);
-    const formData = await request.formData();
-    const shopId = formData.get("shopId");
-    const song = formData.get("song");
-    const response = await admin.graphql(`
+  const { admin } = await authenticate.admin(request);
+  const formData = await request.formData();
+  const shopId = formData.get("shopId");
+  const song = formData.get("song");
+  const response = await admin.graphql(`
       mutation {
         metafieldsSet(metafields: [
           {
@@ -60,35 +61,62 @@ export const action = async ({ request }) => {
       }
     `);
 
-    const data = await response.json();
-    console.log("metafieldsSet result:", JSON.stringify(data, null, 2));
+  const data = await response.json();
+  console.log("metafieldsSet result:", JSON.stringify(data, null, 2));
 
-    return null;
+  return null;
 };
 
 export default function Songs() {
-    const { shopId, shopName, metafield } = useLoaderData();
-    const fetcher = useFetcher();
-    const [song, setSong] = useState(metafield.value);
-    console.log('song', song)
-    return <Page title="Sound Library">
-        <BlockStack gap="300">
-            <fetcher.Form
-                data-save-bar
-                method="post"
-            >
-                <input type="hidden" name="shopId" value={shopId} />
-                <SongInput value={song} onChange={(value) => setSong(value)} name="song" />
+  const { shopId, shopName, metafield } = useLoaderData();
+  const fetcher = useFetcher();
+  const shopify = useAppBridge();
+  const [song, setSong] = useState(metafield.value);
 
-                <Button submit loading={fetcher.state !== "idle"}>
-                    Write metafield on store
-                </Button>
 
-            </fetcher.Form>
+  const handleSave = () => {
+    console.log('Saving');
+    fetcher.submit({ song, shopId }, { method: "post" });
+  };
 
-            <SongList onSelect={(value) => setSong(value)} />
-        </BlockStack>
-    </Page>;
+  const handleDiscard = () => {
+    console.log('Discarding');
+    shopify.saveBar.hide('my-save-bar');
+  };
+
+
+  useEffect(() => {
+    if (fetcher.state === "idle") {
+      shopify.saveBar.hide('my-save-bar');
+    }
+    if (song !== metafield.value) {
+      shopify.saveBar.show('my-save-bar');
+    }
+  }, [fetcher.state, shopify, song, metafield.value]);
+
+  console.log('song', song)
+  return <Page title="Sound Library">
+
+    <SaveBar id="my-save-bar">
+      <button variant="primary" loading={fetcher.state !== "idle" ? "" : false} onClick={handleSave}></button>
+      <button onClick={handleDiscard} disabled={fetcher.state !== "idle"}></button>
+    </SaveBar>
+    <BlockStack gap="300">
+      <fetcher.Form
+        method="post"
+      >
+        <input type="hidden" name="shopId" value={shopId} />
+        <SongInput value={song} onChange={(value) => setSong(value)} name="song" />
+
+        <Button submit loading={fetcher.state !== "idle"}>
+          Write metafield on store
+        </Button>
+
+      </fetcher.Form>
+
+      <SongList inputSong={song} onSelect={(value) => setSong(value)} />
+    </BlockStack>
+  </Page>;
 }
 
 

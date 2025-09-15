@@ -12,9 +12,8 @@ import {
 import { PlayIcon, PauseCircleIcon } from '@shopify/polaris-icons';
 import { songs } from '../../constants/songs';
 
-const SongList = ({ onSelect }) => {
+const SongList = ({ inputSong, onSelect }) => {
     const [playingId, setPlayingId] = useState(null);
-    const [selectedSong, setSelectedSong] = useState(null);
     const audioRefs = useRef({});
 
     const handlePlayPause = (song) => {
@@ -33,14 +32,11 @@ const SongList = ({ onSelect }) => {
         }
     };
 
-    const handleSelect = (songId) => {
 
-        setSelectedSong(songId);
-    };
 
     const renderCard = (song) => {
         const isPlaying = playingId === song.id;
-        const isSelected = selectedSong === song.id;
+        const isSelected = inputSong === window.location.origin + song.url
 
         return (
             <Card key={song.id}>
@@ -71,7 +67,6 @@ const SongList = ({ onSelect }) => {
                         variant={isSelected ? 'primary' : 'secondary'}
                         fullWidth
                         onClick={() => {
-                            handleSelect(song.id)
                             onSelect(window.location.origin + song.url)
                         }}
                     >
