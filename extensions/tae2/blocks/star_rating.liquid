@@ -1,5 +1,3 @@
-
-
 {% schema %}
 {
   "name": "Star Rating Test 4",
@@ -12,26 +10,11 @@
 {% endschema %}
 
 
-<script>
-console.log("333222223222222223");
-const kww = "{{ shop.domain }}";
-console.log(kww);
-  const greeting = "{{ shop.metafields.custom.greeting }}";
-  console.log("Greeting metafield is :", greeting);
-  document.addEventListener('DOMContentLoaded', function () {
-   // const audio = new Audio('https://www.soundjay.com/buttons/button-17.mp3');
-    const audio = new Audio(greeting);
-
-    document.body.addEventListener('click', function (e) {
-      const target = e.target;
-
-      // Try to detect add-to-cart button
-      if (target.matches('form[action*="/cart/add"] [type="submit"], button[name="add"], .add-to-cart')) {
-        // play the song
-        audio.play().catch(err => {
-          console.warn("Audio play was interrupted:", err);
-        });
-      }
-    });
-  });
+<script type="application/json" id="app-config">
+  {
+    "song": "{{ shop.metafields.custom.greeting | escape }}"
+  }
 </script>
+
+<script src="{{ 'song.js' | asset_url }}" defer></script>
+

@@ -36,8 +36,8 @@ const SongList = ({ inputSong, onSelect }) => {
 
     const renderCard = (song) => {
         const isPlaying = playingId === song.id;
-        const isSelected = inputSong === window.location.origin + song.url
-
+        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const isSelected = inputSong === origin + song.url;
         return (
             <Card key={song.id}>
                 <BlockStack gap="300" align="center">
@@ -67,7 +67,10 @@ const SongList = ({ inputSong, onSelect }) => {
                         variant={isSelected ? 'primary' : 'secondary'}
                         fullWidth
                         onClick={() => {
-                            onSelect(window.location.origin + song.url)
+                            const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+                            onSelect(origin + song.url)
+
                         }}
                     >
                         {isSelected ? 'Selected' : 'Select'}

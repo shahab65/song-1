@@ -8,6 +8,7 @@ import mixkitSciFiLaserInSpaceSound2825 from '../assets/mixkit-sci-fi-laser-in-s
 import mixkitSmallWoodPlankPileDrop3141 from '../assets/mixkit-small-wood-plank-pile-drop-3141.wav'
 import mixkitSwordBladeLashesChainmailArmor2776 from '../assets/mixkit-sword-blade-lashes-chainmail-armor-2776.wav'
 import mixkitWoodHardHit2182 from '../assets/mixkit-wood-hard-hit-2182.wav'
+import button17 from '../assets/button.mp3'
 
 
 
@@ -101,5 +102,14 @@ export const songs = [
         category: 'Action',
         duration: '1.6s',
         url: mixkitWoodHardHit2182
+    },
+    {
+        id: 11,
+        name: 'Button 17',
+        displayName: 'Button 17',
+        description: 'A button click sound perfect for buttons and interactions.',
+        category: 'Buttons',
+        duration: '1.2s',
+        url: button17
     }
 ]
