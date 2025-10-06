@@ -1,21 +1,26 @@
-console.log("DD33D");
 const raw = document.getElementById("app-config")?.textContent;
 const config = raw ? JSON.parse(raw) : {};
-const tk = document.createElement("div");
-tk.style.cssText = `
-  position: fixed;   /* 👈 force it to overlay the page */
-  top: 50px;         /* 👈 50px from top */
-  left: 50px;        /* 👈 50px from left */
-  width: 400px;
-  height: 400px;
-  background: blue;
-  z-index: 99999;    /* 👈 make sure it’s on top */
-`;
-document.body.appendChild(tk);
+
+console.log(config);
+
+const productImage = config.product.media[0]?.src || "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExZjFlY2FmNjExa24yMHcxazNwaGozcHBmeml1c2lscm5xYTZ0M2NtbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/1yMPysZFNUHBMNQR4V/giphy.gif"
+
+
+// { id: 'plane', symbol: '✈️', label: 'Airplane' },
+// { id: 'rocket', symbol: '🚀', label: 'Rocket' },
+// { id: 'globe', symbol: '🌍', label: 'Globe' },
+// { id: 'diamond', symbol: '💎', label: 'Diamond' },
+
+const emojiData = {
+    plane: "✈️",
+    rocket: "🚀",
+    globe: "🌍",
+    diamond: "💎",
+}
 
 
 document.addEventListener('DOMContentLoaded', function () {
-
+    const emoji = emojiData[config.selectedEmoji] || "✈️";
     // Load sound (from metafield or fallback)
     const sound = config.song;
     const audio = new Audio(sound || 'https://www.soundjay.com/buttons/button-17.mp3');
@@ -50,20 +55,20 @@ document.addEventListener('DOMContentLoaded', function () {
         // Container
         const airplaneContainer = document.createElement("div");
         airplaneContainer.style.cssText = `
-    position: fixed;
-    width: 60px;
-    height: 60px;
-    left: ${buttonRect.left + buttonRect.width / 2 - 30}px;
-    top: ${buttonRect.top + buttonRect.height / 2 - 30}px;
-    z-index: 10000;
-    pointer-events: none;
-    transition: all 1.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  `;
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            left: ${buttonRect.left + buttonRect.width / 2 - 30}px;
+            top: ${buttonRect.top + buttonRect.height / 2 - 30}px;
+            z-index: 10000;
+            pointer-events: none;
+            transition: all 1.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+         `;
 
         // Airplane
 
         const airplane = document.createElement("div");
-        airplane.innerHTML = "✈️";
+        airplane.innerHTML = emoji;
         airplane.style.cssText = `
           position: absolute;
           font-size: 32px;
@@ -87,26 +92,24 @@ document.addEventListener('DOMContentLoaded', function () {
         // `;
 
 
-        // Product image cargo (the “flying” image)
-        const productImage = buttonEl.closest('[data-product-card]')?.querySelector('img');
-        console.log("productImage", productImage)
         const cargo = document.createElement("div");
         cargo.innerHTML = "<span></span>";
         cargo.style.cssText = `
-    position: absolute;
-    width: 40px;
-    height: 40px;
-    left: -20px;
-    top: 25px;
-    background-image: url('https://shahab-store-2.myshopify.com/cdn/shop/files/Main_9129b69a-0c7b-4f66-b6cf-c4222f18028a.jpg?v=1742397542&width=1946');
-    background-size: cover;
-    background-position: center;
-    border-radius: 8px;
-    z-index: 10001;
-    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.2));
-    animation: cargoBob 0.6s ease-in-out infinite alternate;
-  `;
-        console.log("cargo", cargo);
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            left: -20px;
+            top: 25px;
+            background-image: url('${productImage}');
+            background-size: cover;
+            background-position: center;
+            background-origin: content-box; 
+            border-radius: 8px;
+            z-index: 10001;
+            filter: drop-shadow(0 2px 6px rgba(0,0,0,0.2));
+            animation: cargoBob 0.6s ease-in-out infinite alternate;
+        `;
+
         airplaneContainer.appendChild(airplane);
         airplaneContainer.appendChild(cargo);
         document.body.appendChild(airplaneContainer);
