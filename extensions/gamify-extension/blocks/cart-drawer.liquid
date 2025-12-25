@@ -1,0 +1,29 @@
+{% assign debug_mode = cart.attributes.fbDebug %}
+{% if debug_mode == 'true' %}
+  <script type="module">
+    import RefreshRuntime from 'http://localhost:5173/@react-refresh';
+    RefreshRuntime.injectIntoGlobalHook(window);
+    window.$RefreshReg$ = () => {};
+    window.$RefreshSig$ = () => (type) => type;
+    window.__vite_plugin_react_preamble_installed__ = true;
+    console.log('window.__vite_plugin_react_preamble_installed ', window.vite_plugin_react_preamble_installed__);
+  </script>
+  <script type="module" src="http://localhost:5173/@vite/client"></script>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Cart drawer container",
+  "target": "body",
+  "settings": []
+}
+{% endschema %}
+
+<div id="cart-drawer-root"></div>
+
+
+{% if debug_mode == 'true' %}
+    <script type="module" src="http://localhost:5173/src/main.tsx"></script>
+  {% else %}
+    <script src="{{ 'cart-drawer.js' | asset_url }}" defer></script>
+  {% endif %}

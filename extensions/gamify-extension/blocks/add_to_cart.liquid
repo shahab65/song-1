@@ -1,0 +1,27 @@
+<script type="application/json" id="app-config">
+  {
+    "song": "{{ shop.metafields.custom.greeting | escape }}",
+    "selectedEmoji": "{{ shop.metafields.custom.motion_emoji | escape }}",
+    "product": {
+      "id": {{ product.id | json }},
+      "title": {{ product.title | json }},
+      "handle": {{ product.handle | json }},
+      "price": {{ product.price | money_without_currency | json }},
+      "variants": {{ product.variants | json }},
+      "selected_or_first_available_variant": {{ product.selected_or_first_available_variant | json }},
+      "media": {{ product.media | json }}
+    }
+  }
+</script>
+
+{% schema %}
+{
+  "name": "Gamification",
+  "target": "body",
+  "enabled_on": {
+    "templates": ["product"]
+  },
+  "javascript": "song.js",
+}
+{% endschema %}
+
