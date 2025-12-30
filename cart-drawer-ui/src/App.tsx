@@ -1,5 +1,10 @@
 import { useState, useCallback } from 'react';
 import { useCartIconClick } from './hooks/useCartIconClick';
+import { CartDrawer } from './components/CartDrawer';
+
+// Change this to switch animation types:
+// 'slide-right' | 'slide-left'
+const DRAWER_ANIMATION_TYPE = 'slide-right';
 
 function App() {
   const [isOpen, setIsOpen] = useState(false);
@@ -8,26 +13,18 @@ function App() {
     setIsOpen(true);
   }, []);
 
+  const closeCart = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   useCartIconClick(openCart);
 
   return (
-    <>
-      {isOpen && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          right: 0,
-          width: '400px',
-          height: '100vh',
-          backgroundColor: 'white',
-          boxShadow: '-2px 0 8px rgba(0,0,0,0.1)',
-          zIndex: 10000,
-        }}>
-          <button onClick={() => setIsOpen(false)}>Close</button>
-          <div>Cart drawer content here</div>
-        </div>
-      )}
-    </>
+    <CartDrawer 
+      isOpen={isOpen} 
+      onClose={closeCart}
+      animationType={DRAWER_ANIMATION_TYPE}
+    />
   );
 }
 
