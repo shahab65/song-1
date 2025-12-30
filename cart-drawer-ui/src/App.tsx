@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useCartIconClick } from './hooks/useCartIconClick';
+import { useAddToCart } from './hooks/useAddToCart';
 import { CartDrawer } from './components/CartDrawer';
 
 // Change this to switch animation types:
@@ -18,6 +19,7 @@ function App() {
   }, []);
 
   useCartIconClick(openCart);
+  useAddToCart({ onAddToCart: openCart });
 
   return (
     <CartDrawer 
