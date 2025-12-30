@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useState, useRef } from 'react';
 import './CartDrawer.css';
+import { useCartDrawer } from '../hooks/useCartDrawer';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -10,42 +10,13 @@ interface CartDrawerProps {
 }
 
 export function CartDrawer({ isOpen, onClose, animationType = 'slide-right' }: CartDrawerProps) {
-  const [isClosing, setIsClosing] = useState(false);
-  const timeoutRef = useRef<number | null>(null);
+  const { isClosing, handleClose, shouldRender } = useCartDrawer({
+    isOpen,
+    onClose,
+    animationDuration: 300,
+  });
 
-  // Handle body overflow
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    return () => {
-      document.body.style.overflow = '';
-      if (timeoutRef.current !== null) {
-        clearTimeout(timeoutRef.current);
-      }
-    };
-  }, [isOpen]);
-
-  // Reset closing state when drawer opens (necessary for animation state)
-  // Using useLayoutEffect to synchronize with visual updates
-  useLayoutEffect(() => {
-    if (isOpen) {
-      setIsClosing(false);
-    }
-  }, [isOpen]);
-
-  const handleClose = () => {
-    setIsClosing(true);
-    timeoutRef.current = window.setTimeout(() => {
-      onClose();
-      setIsClosing(false);
-    }, 300); // Match animation duration
-  };
-
-  if (!isOpen && !isClosing) return null;
+  if (!shouldRender) return null;
 
   return (
     <>
