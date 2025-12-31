@@ -33,9 +33,9 @@ function App() {
 
   useCartIconClick(openCart);
   useAddToCart({ 
-    onOpenCart: openCart,
+    openCart: openCart,
     onCartUpdated: handleCartUpdated,
-    onOptimisticCartUpdate: handleOptimisticCartUpdate,
+    optimisticCartUpdate: handleOptimisticCartUpdate,
   });
 
   return (

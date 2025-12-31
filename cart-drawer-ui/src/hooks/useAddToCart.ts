@@ -1,38 +1,18 @@
 import { useEffect } from 'react';
 import type { AddToCartResponse } from './useCart';
 
-interface AddToCartData {
-  id: number;
-  quantity: number;
-}
+import { extractFormData, type AddToCartData } from '../utils/extractFormData';
 
-function extractFormData(form: HTMLFormElement): AddToCartData {
-  const idInput = form.querySelector<HTMLInputElement>("[name='id']");
-  const id = idInput ? Number(idInput.value) : 0;
-  
-  let quantity = 1;
-  const quantityInput = form.querySelector<HTMLInputElement>("[name='quantity']");
-  
-  if (quantityInput) {
-    const quantityValue = Number(quantityInput.value);
-    // Validate: must be a valid number and not 0
-    if (!isNaN(quantityValue) && quantityValue !== 0) {
-      quantity = quantityValue;
-    }
-  }
-  
-  return { id, quantity };
-}
-
-async function addToCart(id: number, quantity: number): Promise<AddToCartResponse> {
+async function addToCart(payload: AddToCartData): Promise<AddToCartResponse> {
   try {
-    const formData = new FormData();
-    formData.append('id', id.toString());
-    formData.append('quantity', quantity.toString());
-
+ 
     const response = await fetch('/cart/add.js', {
       method: 'POST',
-      body: formData,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -48,19 +28,14 @@ async function addToCart(id: number, quantity: number): Promise<AddToCartRespons
   }
 }
 
-declare global {
-  interface Window {
-    SLIDECART_ADD_TO_CART?: (data: { id: number; quantity: number }) => void;
-  }
-}
 
 interface UseAddToCartOptions {
-  onOpenCart?: () => void | Promise<void>;
+  openCart?: () => void | Promise<void>;
   onCartUpdated?: () => void | Promise<void>;
-  onOptimisticCartUpdate?: (addToCartResponse: AddToCartResponse) => void | Promise<void>;
+  optimisticCartUpdate?: (addToCartResponse: AddToCartResponse) => void | Promise<void>;
 }
 
-export function useAddToCart({ onOpenCart, onCartUpdated, onOptimisticCartUpdate }: UseAddToCartOptions = {}) {
+export function useAddToCart({ openCart, onCartUpdated, optimisticCartUpdate }: UseAddToCartOptions = {}) {
   useEffect(() => {
     const handleSubmit = async (event: Event) => {
       const form = event.target as HTMLFormElement;
@@ -86,24 +61,23 @@ export function useAddToCart({ onOpenCart, onCartUpdated, onOptimisticCartUpdate
       event.preventDefault();
       event.stopPropagation();
 
-      const { id, quantity } = extractFormData(form);
-
-      if (id === 0) {
+      const payload = extractFormData(form);
+      if (!payload) {
         console.warn('No valid product ID found in form');
         return;
       }
 
       try {
-        const addToCartResponse = await addToCart(id, quantity);
+        const addToCartResponse = await addToCart(payload);
         
         // Optimistically update cart with the response data, then open drawer immediately
-        if (onOptimisticCartUpdate) {
-           onOptimisticCartUpdate(addToCartResponse);
+        if (optimisticCartUpdate) {
+           optimisticCartUpdate(addToCartResponse);
         }
         
         // Open cart drawer immediately (cart state already updated optimistically)
-        if (onOpenCart) {
-           onOpenCart();
+        if (openCart) {
+           openCart();
         }
         
         // Sync with real cart data in background
@@ -114,13 +88,7 @@ export function useAddToCart({ onOpenCart, onCartUpdated, onOptimisticCartUpdate
           });
         }
         
-        // Trigger custom event for other parts of the app
-        if (window.SLIDECART_ADD_TO_CART) {
-          window.SLIDECART_ADD_TO_CART({
-            id,
-            quantity,
-          });
-        }
+
       } catch (error) {
         console.error('Failed to add item to cart:', error);
       }
@@ -132,6 +100,6 @@ export function useAddToCart({ onOpenCart, onCartUpdated, onOptimisticCartUpdate
     return () => {
       document.removeEventListener('submit', handleSubmit, true);
     };
-  }, [onOpenCart, onCartUpdated, onOptimisticCartUpdate]);
+  }, [openCart, onCartUpdated, optimisticCartUpdate]);
 }
 

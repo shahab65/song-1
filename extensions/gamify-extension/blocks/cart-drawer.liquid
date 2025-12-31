@@ -21,6 +21,12 @@
 
 <div id="cart-drawer-root" style="position: fixed; top: 0; left: 0; z-index: 9999; pointer-events: none;"></div>
 
+<script>
+  // Initialize window.gami if it doesn't exist
+  window.gami = window.gami || {};
+  // Pass cart data from Liquid to React
+  window.gami.cart = {{ cart | json }};
+</script>
 
 {% if debug_mode == 'true' %}
     <script type="module" src="http://localhost:5173/src/main.tsx"></script>

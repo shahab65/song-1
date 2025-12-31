@@ -1,4 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { mergeAddedItemsToCartState } from '../utils/mergeAddedItemsToCartState';
+import type { ICart } from '../types/ICart';
 
 export interface CartItem {
   id: number;
@@ -13,14 +15,6 @@ export interface CartItem {
   product_title?: string;
 }
 
-export interface Cart {
-  items: CartItem[];
-  item_count: number;
-  total_price: number;
-  original_total_price: number;
-  currency: string;
-}
-
 export interface AddToCartResponse {
   items: CartItem[];
   item_count: number;
@@ -30,8 +24,16 @@ export interface AddToCartResponse {
   [key: string]: unknown;
 }
 
+// Get initial cart from window.gami.cart if available
+function getInitialCart(): ICart | null {
+  if (typeof window !== 'undefined' && window.gami?.cart) {
+    return window.gami.cart;
+  }
+  return null;
+}
+
 export function useCart() {
-  const [cart, setCart] = useState<Cart | null>(null);
+  const [cart, setCart] = useState<ICart | null>(getInitialCart);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -54,19 +56,17 @@ export function useCart() {
       setLoading(false);
     }
   }, []);
-
+console.log('cart#####', cart)
   // Optimistically update cart with data from /cart/add.js response
   const updateCartOptimistically = useCallback((addToCartResponse: AddToCartResponse) => {
-    // The /cart/add.js response contains the full cart state
-    if (addToCartResponse && addToCartResponse.items) {
-      setCart({
-        items: addToCartResponse.items || [],
-        item_count: addToCartResponse.item_count || 0,
-        total_price: addToCartResponse.total_price || 0,
-        original_total_price: addToCartResponse.original_total_price || addToCartResponse.total_price || 0,
-        currency: addToCartResponse.currency || 'USD',
-      });
-    }
+    console.log('addToCartResponse', addToCartResponse);
+    setCart((currentCart) => {
+      console.log('cart', currentCart);
+      if (currentCart && addToCartResponse.items) {
+        return mergeAddedItemsToCartState(currentCart, addToCartResponse.items);
+      }
+      return currentCart;
+    });
   }, []);
 
   return { cart, loading, error, refetch: fetchCart, updateCartOptimistically };

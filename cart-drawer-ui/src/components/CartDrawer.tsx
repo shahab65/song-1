@@ -1,7 +1,7 @@
 import './CartDrawer.css';
 import { useEffect } from 'react';
 import { useCartDrawer } from '../hooks/useCartDrawer';
-import type { Cart } from '../hooks/useCart';
+import type { ICart } from '../types/ICart';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -9,7 +9,7 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   animationType?: AnimationType;
-  cart: Cart | null;
+  cart: ICart | null;
   error: Error | null;
   refetch: () => Promise<void>;
 }
