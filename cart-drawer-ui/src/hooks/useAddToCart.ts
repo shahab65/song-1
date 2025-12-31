@@ -55,12 +55,12 @@ declare global {
 }
 
 interface UseAddToCartOptions {
-  onAddToCart?: () => void | Promise<void>;
+  onOpenCart?: () => void | Promise<void>;
   onCartUpdated?: () => void | Promise<void>;
-  onItemAdded?: (addToCartResponse: AddToCartResponse) => void | Promise<void>;
+  onOptimisticCartUpdate?: (addToCartResponse: AddToCartResponse) => void | Promise<void>;
 }
 
-export function useAddToCart({ onAddToCart, onCartUpdated, onItemAdded }: UseAddToCartOptions = {}) {
+export function useAddToCart({ onOpenCart, onCartUpdated, onOptimisticCartUpdate }: UseAddToCartOptions = {}) {
   useEffect(() => {
     const handleSubmit = async (event: Event) => {
       const form = event.target as HTMLFormElement;
@@ -97,13 +97,13 @@ export function useAddToCart({ onAddToCart, onCartUpdated, onItemAdded }: UseAdd
         const addToCartResponse = await addToCart(id, quantity);
         
         // Optimistically update cart with the response data, then open drawer immediately
-        if (onItemAdded) {
-           onItemAdded(addToCartResponse);
+        if (onOptimisticCartUpdate) {
+           onOptimisticCartUpdate(addToCartResponse);
         }
         
         // Open cart drawer immediately (cart state already updated optimistically)
-        if (onAddToCart) {
-           onAddToCart();
+        if (onOpenCart) {
+           onOpenCart();
         }
         
         // Sync with real cart data in background
@@ -132,6 +132,6 @@ export function useAddToCart({ onAddToCart, onCartUpdated, onItemAdded }: UseAdd
     return () => {
       document.removeEventListener('submit', handleSubmit, true);
     };
-  }, [onAddToCart, onCartUpdated, onItemAdded]);
+  }, [onOpenCart, onCartUpdated, onOptimisticCartUpdate]);
 }
 

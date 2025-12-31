@@ -21,7 +21,7 @@ function App() {
     setIsOpen(false);
   }, []);
 
-  const handleItemAdded = useCallback((addToCartResponse: AddToCartResponse) => {
+  const handleOptimisticCartUpdate = useCallback((addToCartResponse: AddToCartResponse) => {
     // Optimistically update cart state immediately
     updateCartOptimistically(addToCartResponse);
   }, [updateCartOptimistically]);
@@ -33,9 +33,9 @@ function App() {
 
   useCartIconClick(openCart);
   useAddToCart({ 
-    onAddToCart: openCart,
+    onOpenCart: openCart,
     onCartUpdated: handleCartUpdated,
-    onItemAdded: handleItemAdded,
+    onOptimisticCartUpdate: handleOptimisticCartUpdate,
   });
 
   return (
