@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 import { useCartIconClick } from './hooks/useCartIconClick';
 import { useAddToCart } from './hooks/useAddToCart';
+import { useCart } from './hooks/useCart';
 import { CartDrawer } from './components/CartDrawer';
 import type { AddToCartResponse } from './hooks/useCart';
 
@@ -10,8 +11,7 @@ const DRAWER_ANIMATION_TYPE = 'slide-right';
 
 function App() {
   const [isOpen, setIsOpen] = useState(false);
-  const cartRefetchRef = useRef<(() => void) | null>(null);
-  const cartOptimisticUpdateRef = useRef<((data: AddToCartResponse) => void) | null>(null);
+  const { cart, error, refetch, updateCartOptimistically } = useCart();
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -23,17 +23,13 @@ function App() {
 
   const handleItemAdded = useCallback((addToCartResponse: AddToCartResponse) => {
     // Optimistically update cart state immediately
-    if (cartOptimisticUpdateRef.current) {
-      cartOptimisticUpdateRef.current(addToCartResponse);
-    }
-  }, []);
+    updateCartOptimistically(addToCartResponse);
+  }, [updateCartOptimistically]);
 
   const handleCartUpdated = useCallback(async () => {
     // Sync with real cart data in background
-    if (cartRefetchRef.current) {
-      await cartRefetchRef.current();
-    }
-  }, []);
+    await refetch();
+  }, [refetch]);
 
   useCartIconClick(openCart);
   useAddToCart({ 
@@ -47,8 +43,9 @@ function App() {
       isOpen={isOpen} 
       onClose={closeCart}
       animationType={DRAWER_ANIMATION_TYPE}
-      onRefetchRef={cartRefetchRef}
-      onOptimisticUpdateRef={cartOptimisticUpdateRef}
+      cart={cart}
+      error={error}
+      refetch={refetch}
     />
   );
 }

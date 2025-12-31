@@ -1,8 +1,7 @@
 import './CartDrawer.css';
 import { useEffect } from 'react';
 import { useCartDrawer } from '../hooks/useCartDrawer';
-import { useCart } from '../hooks/useCart';
-import type { AddToCartResponse } from '../hooks/useCart';
+import type { Cart } from '../hooks/useCart';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -10,42 +9,17 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   animationType?: AnimationType;
-  onRefetchRef?: React.MutableRefObject<(() => void) | null>;
-  onOptimisticUpdateRef?: React.MutableRefObject<((data: AddToCartResponse) => void) | null>;
+  cart: Cart | null;
+  error: Error | null;
+  refetch: () => Promise<void>;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', onRefetchRef, onOptimisticUpdateRef }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
     animationDuration: 300,
   });
-
-  const { cart, error, refetch, updateCartOptimistically } = useCart();
-
-  // Expose refetch function to parent via ref
-  useEffect(() => {
-    if (onRefetchRef) {
-      onRefetchRef.current = refetch;
-    }
-    return () => {
-      if (onRefetchRef) {
-        onRefetchRef.current = null;
-      }
-    };
-  }, [refetch, onRefetchRef]);
-
-  // Expose optimistic update function to parent via ref
-  useEffect(() => {
-    if (onOptimisticUpdateRef) {
-      onOptimisticUpdateRef.current = updateCartOptimistically;
-    }
-    return () => {
-      if (onOptimisticUpdateRef) {
-        onOptimisticUpdateRef.current = null;
-      }
-    };
-  }, [updateCartOptimistically, onOptimisticUpdateRef]);
 
   // Refetch cart when drawer opens (for cart icon clicks)
   // This runs silently in background, won't show loading state

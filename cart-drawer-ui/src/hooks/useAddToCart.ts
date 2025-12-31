@@ -98,12 +98,12 @@ export function useAddToCart({ onAddToCart, onCartUpdated, onItemAdded }: UseAdd
         
         // Optimistically update cart with the response data, then open drawer immediately
         if (onItemAdded) {
-          await onItemAdded(addToCartResponse);
+           onItemAdded(addToCartResponse);
         }
         
         // Open cart drawer immediately (cart state already updated optimistically)
         if (onAddToCart) {
-          await onAddToCart();
+           onAddToCart();
         }
         
         // Sync with real cart data in background
