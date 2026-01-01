@@ -10,7 +10,7 @@ async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
 const cartSectionId = discoverCartSectionId();
     const body = {
       items: payload.items,
-      sections: `${cartSectionId}`,
+      ...(cartSectionId && { sections: `${cartSectionId}` }),
     };
 
     const response = await fetch('/cart/add.js', {
