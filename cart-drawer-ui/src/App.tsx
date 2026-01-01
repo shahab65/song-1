@@ -3,7 +3,6 @@ import { useCartIconClick } from './hooks/useCartIconClick';
 import { useAddToCart } from './hooks/useAddToCart';
 import { useCart } from './hooks/useCart';
 import { CartDrawer } from './components/CartDrawer';
-import type { AddToCartResponse } from './hooks/useCart';
 
 // Change this to switch animation types:
 // 'slide-right' | 'slide-left'
@@ -21,7 +20,7 @@ function App() {
     setIsOpen(false);
   }, []);
 
-  const handleOptimisticCartUpdate = useCallback((addToCartResponse: AddToCartResponse) => {
+  const handleOptimisticCartUpdate = useCallback((addToCartResponse: ICartItem[]) => {
     // Optimistically update cart state immediately
     updateCartOptimistically(addToCartResponse);
   }, [updateCartOptimistically]);

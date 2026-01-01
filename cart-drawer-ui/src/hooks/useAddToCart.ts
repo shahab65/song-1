@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import type { AddToCartResponse } from './useCart';
 
 import { extractFormData, type AddToCartData } from '../utils/extractFormData';
+import type { ICartItem } from '../types/ICart';
 
-async function addToCart(payload: AddToCartData): Promise<AddToCartResponse> {
+async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
   try {
  
     const response = await fetch('/cart/add.js', {
@@ -21,7 +21,7 @@ async function addToCart(payload: AddToCartData): Promise<AddToCartResponse> {
 
     const data = await response.json();
     console.log('Item added to cart:', data);
-    return data;
+    return data.items;
   } catch (error) {
     console.error('Error adding to cart:', error);
     throw error;
@@ -32,7 +32,7 @@ async function addToCart(payload: AddToCartData): Promise<AddToCartResponse> {
 interface UseAddToCartOptions {
   openCart?: () => void | Promise<void>;
   onCartUpdated?: () => void | Promise<void>;
-  optimisticCartUpdate?: (addToCartResponse: AddToCartResponse) => void | Promise<void>;
+  optimisticCartUpdate?: (addToCartResponse: ICartItem[]) => void | Promise<void>;
 }
 
 export function useAddToCart({ openCart, onCartUpdated, optimisticCartUpdate }: UseAddToCartOptions = {}) {

@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { mergeAddedItemsToCartState } from '../utils/mergeAddedItemsToCartState';
-import type { ICart } from '../types/ICart';
+import type { ICart, ICartItem } from '../types/ICart';
 
 export interface CartItem {
   id: number;
@@ -14,7 +14,7 @@ export interface CartItem {
   variant_title?: string;
   product_title?: string;
 }
-
+// instead of this use types in the types/ICart.ts file. this must be removed.
 export interface AddToCartResponse {
   items: CartItem[];
   item_count: number;
@@ -58,12 +58,12 @@ export function useCart() {
   }, []);
 console.log('cart#####', cart)
   // Optimistically update cart with data from /cart/add.js response
-  const updateCartOptimistically = useCallback((addToCartResponse: AddToCartResponse) => {
+  const updateCartOptimistically = useCallback((addToCartResponse: ICartItem[]) => {
     console.log('addToCartResponse', addToCartResponse);
     setCart((currentCart) => {
       console.log('cart', currentCart);
-      if (currentCart && addToCartResponse.items) {
-        return mergeAddedItemsToCartState(currentCart, addToCartResponse.items);
+      if (currentCart && addToCartResponse) {
+        return mergeAddedItemsToCartState(currentCart, addToCartResponse);
       }
       return currentCart;
     });
