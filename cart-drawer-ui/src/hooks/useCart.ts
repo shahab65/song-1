@@ -56,12 +56,10 @@ export function useCart() {
       setLoading(false);
     }
   }, []);
-console.log('cart#####', cart)
-  // Optimistically update cart with data from /cart/add.js response
+
+    // Optimistically update cart with data from /cart/add.js response
   const updateCartOptimistically = useCallback((addToCartResponse: ICartItem[]) => {
-    console.log('addToCartResponse', addToCartResponse);
     setCart((currentCart) => {
-      console.log('cart', currentCart);
       if (currentCart && addToCartResponse) {
         return mergeAddedItemsToCartState(currentCart, addToCartResponse);
       }

@@ -2,17 +2,24 @@ import { useEffect } from 'react';
 
 import { extractFormData, type AddToCartData } from '../utils/extractFormData';
 import type { ICartItem } from '../types/ICart';
+import { discoverCartSectionId } from '../utils/discoverCartSectionId';
 
 async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
   try {
  
+const cartSectionId = discoverCartSectionId();
+    const body = {
+      items: payload.items,
+      sections: `${cartSectionId}`,
+    };
+
     const response = await fetch('/cart/add.js', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
     });
 
     if (!response.ok) {
@@ -21,6 +28,20 @@ async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
 
     const data = await response.json();
     console.log('Item added to cart:', data);
+if(cartSectionId){
+    const sectionHtml = data.sections && data.sections[cartSectionId];
+    if (sectionHtml) {
+      const sectionContainer = document.getElementById(`shopify-section-${cartSectionId}`);
+      if (sectionContainer) {
+        // Replace the entire section (this updates the counter, ARIA, everything)
+        sectionContainer.outerHTML = sectionHtml;
+      } else {
+        console.warn('No #shopify-section-cart-icon-bubble element found in DOM');
+      }
+    } else {
+      console.warn('No cart-icon-bubble key in data.sections. Check your sections param & theme.');
+    }
+}
     return data.items;
   } catch (error) {
     console.error('Error adding to cart:', error);
