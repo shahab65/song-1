@@ -2,10 +2,6 @@ import type { ICart, ICartItem } from '../../types/ICart';
 import { discoverCartSectionId } from '../discoverCartSectionId';
 import { renderCartIcon } from './renderCartIcon';
 
-export interface AddToCartData {
-  items: { id: number; quantity: number }[];
-}
-
 /**
  * Fetch the current cart
  */
@@ -26,21 +22,26 @@ export async function getCart(): Promise<ICart> {
 /**
  * Add items to cart
  */
-export async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
+export async function addToCart(formData: FormData): Promise<ICartItem[]> {
   try {
     const cartSectionId = discoverCartSectionId();
-    const body = {
-      items: payload.items,
-      ...(cartSectionId && { sections: `${cartSectionId}` }),
-    };
+    if (cartSectionId) {
+      const existingSections = formData.get('sections');
+      if (existingSections) {
+        // Append to existing sections (comma-separated)
+        formData.set('sections', `${existingSections},${cartSectionId}`);
+      } else {
+        // Set sections if not present
+        formData.set('sections', cartSectionId);
+      }
+    }
 
     const response = await fetch('/cart/add.js', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
-      body: JSON.stringify(body),
+      body: formData,
     });
 
     if (!response.ok) {
@@ -51,7 +52,9 @@ export async function addToCart(payload: AddToCartData): Promise<ICartItem[]> {
     console.log('Item added to cart:', data);
 
     // Update cart icon section if available
-    renderCartIcon(cartSectionId, data.sections);
+    if (data.sections && cartSectionId) {
+      renderCartIcon(cartSectionId, data.sections);
+    }
 
     return data.items;
   } catch (error) {

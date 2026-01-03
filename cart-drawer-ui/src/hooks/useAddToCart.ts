@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 
-import { extractFormData } from '../utils/extractFormData';
 import { addToCart } from '../utils/cart';
 import type { ICartItem } from '../types/ICart';
 
@@ -36,14 +35,10 @@ export function useAddToCart({ openCart, onCartUpdated, optimisticCartUpdate }: 
       event.preventDefault();
       event.stopPropagation();
 
-      const payload = extractFormData(form);
-      if (!payload) {
-        console.warn('No valid product ID found in form');
-        return;
-      }
+      const formData = new FormData(form);
 
       try {
-        const addToCartResponse = await addToCart(payload);
+        const addToCartResponse = await addToCart(formData);
         
         // Optimistically update cart with the response data, then open drawer immediately
         if (optimisticCartUpdate) {
