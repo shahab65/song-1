@@ -1,5 +1,5 @@
 import styles from './CartDrawer.module.css';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useCartDrawer } from '../../hooks/useCartDrawer';
 import type { ICart } from '../../types/ICart';
 import { Product } from '../Product/Product';
@@ -22,6 +22,19 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
     animationDuration: 300,
   });
 
+  const [isMobile, setIsMobile] = useState(false);
+
+  // Detect mobile view (below 768px)
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
+
   // Refetch cart when drawer opens (for cart icon clicks)
   // This runs silently in background, won't show loading state
   useEffect(() => {
@@ -43,10 +56,15 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
 
   const overlayClassName = `${styles.overlay} ${isClosing ? styles.overlayClosing : ''}`;
   
-  const animationClass = animationType === 'slide-right' ? styles.slideRight : styles.slideLeft;
-  const closingClass = animationType === 'slide-right' 
-    ? (isClosing ? styles.slideRightClosing : '')
-    : (isClosing ? styles.slideLeftClosing : '');
+  // Use bottom slide on mobile, otherwise use the specified animation type
+  const animationClass = isMobile 
+    ? styles.slideBottom 
+    : (animationType === 'slide-right' ? styles.slideRight : styles.slideLeft);
+  const closingClass = isMobile
+    ? (isClosing ? styles.slideBottomClosing : '')
+    : (animationType === 'slide-right' 
+      ? (isClosing ? styles.slideRightClosing : '')
+      : (isClosing ? styles.slideLeftClosing : ''));
   const drawerClassName = `${styles.drawer} ${animationClass} ${closingClass}`;
 
   return (
@@ -85,27 +103,16 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
                   <p>Your cart is empty</p>
                 </div>
               ) : (
-                <>
-                  <div className={styles.items}>
-                    {cart.items.map((item) => (
-                      <Product 
-                        key={item.id} 
-                        item={item} 
-                        currency={cart.currency}
-                        onQuantityChange={refetch}
-                      />
-                    ))}
-                  </div>
-                  <div className={styles.footer}>
-                    <div className={styles.total}>
-                      <span className={styles.totalLabel}>Total:</span>
-                      <span className={styles.totalPrice}>{formatPrice(cart.total_price, cart.currency)}</span>
-                    </div>
-                    <a href="/checkout"  className={styles.checkoutButton}>
-                      Checkout
-                    </a>
-                  </div>
-                </>
+                <div className={styles.items}>
+                  {cart.items.map((item) => (
+                    <Product 
+                      key={item.id} 
+                      item={item} 
+                      currency={cart.currency}
+                      onQuantityChange={refetch}
+                    />
+                  ))}
+                </div>
               )}
             </>
           ) : (
@@ -114,6 +121,17 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
             </div>
           )}
         </div>
+        {cart && cart.item_count > 0 && (
+          <div className={styles.footer}>
+            <div className={styles.total}>
+              <span className={styles.totalLabel}>Total:</span>
+              <span className={styles.totalPrice}>{formatPrice(cart.total_price, cart.currency)}</span>
+            </div>
+            <a href="/checkout" className={styles.checkoutButton}>
+              Checkout
+            </a>
+          </div>
+        )}
       </div>
     </>
   );
