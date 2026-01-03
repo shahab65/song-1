@@ -72,7 +72,12 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
                 <>
                   <div className={styles.items}>
                     {cart.items.map((item) => (
-                      <Product key={item.id} item={item} currency={cart.currency} />
+                      <Product 
+                        key={item.id} 
+                        item={item} 
+                        currency={cart.currency}
+                        onQuantityChange={refetch}
+                      />
                     ))}
                   </div>
                   <div className={styles.footer}>

@@ -51,8 +51,92 @@
   color: #333;
 }
 
+.controlsRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.quantityControls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #e5e5e5;
+  border-radius: 4px;
+  padding: 0.25rem;
+}
+
+.quantityButton {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #333;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+  user-select: none;
+}
+
+.quantityButton:hover:not(:disabled) {
+  background-color: #f5f5f5;
+}
+
+.quantityButton:active:not(:disabled) {
+  background-color: #e5e5e5;
+}
+
+.quantityButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .quantity {
   font-size: 0.875rem;
+  font-weight: 500;
+  color: #333;
+  min-width: 2rem;
+  text-align: center;
+}
+
+.deleteButton {
+  background: none;
+  border: none;
+  cursor: pointer;
   color: #666;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+  user-select: none;
+  padding: 0;
+}
+
+.deleteButton:hover:not(:disabled) {
+  background-color: #fee;
+  color: #d32f2f;
+}
+
+.deleteButton:active:not(:disabled) {
+  background-color: #fdd;
+  color: #b71c1c;
+}
+
+.deleteButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.deleteButton svg {
+  width: 16px;
+  height: 16px;
 }
 

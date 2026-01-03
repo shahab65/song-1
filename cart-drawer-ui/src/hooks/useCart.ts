@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { mergeAddedItemsToCartState } from '../utils/mergeAddedItemsToCartState';
+import { getCart } from '../utils/cart';
 import type { ICart, ICartItem } from '../types/ICart';
 
 export interface CartItem {
@@ -41,11 +42,7 @@ export function useCart() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('/cart.js');
-      if (!response.ok) {
-        throw new Error(`Failed to fetch cart: ${response.statusText}`);
-      }
-      const cartData = await response.json();
+      const cartData = await getCart();
       setCart(cartData);
       return cartData;
     } catch (err) {
