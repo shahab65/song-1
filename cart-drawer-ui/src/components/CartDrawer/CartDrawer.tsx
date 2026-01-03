@@ -58,7 +58,23 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
       <div className={drawerClassName}>
         <div className={styles.header}>
           <h2 className={styles.title}>Cart</h2>
-          <button onClick={handleClose} className={styles.close}>Close</button>
+          <button onClick={handleClose} className={styles.close} aria-label="Close cart">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <circle cx="10" cy="10" r="9" stroke="currentColor" strokeWidth="1.5" />
+              <path
+                d="M7 7l6 6M13 7l-6 6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </button>
         </div>
         <div className={styles.content}>
           {error && <div className={styles.error}>Error: {error.message}</div>}
@@ -85,7 +101,7 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
                       <span className={styles.totalLabel}>Total:</span>
                       <span className={styles.totalPrice}>{formatPrice(cart.total_price, cart.currency)}</span>
                     </div>
-                    <a href="/cart" className={styles.checkoutButton}>
+                    <a href="/checkout"  className={styles.checkoutButton}>
                       Checkout
                     </a>
                   </div>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import styles from './Product.module.css';
 import type { ICartItem } from '../../types/ICart';
 import { updateCartItemQuantity, deleteCartItem } from '../../utils/cart';
+import { QuantitySelector } from '../QuantitySelector/QuantitySelector';
 
 interface ProductProps {
   item: ICartItem;
@@ -68,25 +69,13 @@ export function Product({ item, currency, onQuantityChange }: ProductProps) {
         <div className={styles.priceQuantity}>
           <span className={styles.price}>{formatPrice(item.price * item.quantity, currency)}</span>
           <div className={styles.controlsRow}>
-            <div className={styles.quantityControls}>
-              <button
-                className={styles.quantityButton}
-                onClick={handleDecrease}
-                disabled={isUpdating}
-                aria-label="Decrease quantity"
-              >
-                −
-              </button>
-              <span className={styles.quantity}>{item.quantity}</span>
-              <button
-                className={styles.quantityButton}
-                onClick={handleIncrease}
-                disabled={isUpdating}
-                aria-label="Increase quantity"
-              >
-                +
-              </button>
-            </div>
+            <QuantitySelector
+              quantity={item.quantity}
+              onDecrease={handleDecrease}
+              onIncrease={handleIncrease}
+              onQuantityChange={handleQuantityChange}
+              disabled={isUpdating}
+            />
             <button
               className={styles.deleteButton}
               onClick={handleDelete}
