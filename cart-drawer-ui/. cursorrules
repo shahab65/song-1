@@ -1,3 +1,6 @@
 TypeScript naming conventions:
 - Types must be prefixed with "T" (e.g., TCart)
 - Interfaces must be prefixed with "I" (e.g., ICart)
+
+Style:
+- Use css module instead of global css class names

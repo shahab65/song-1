@@ -1,0 +1,100 @@
+import styles from './CartDrawer.module.css';
+import { useEffect } from 'react';
+import { useCartDrawer } from '../../hooks/useCartDrawer';
+import type { ICart } from '../../types/ICart';
+import { Product } from '../Product/Product';
+
+type AnimationType = 'slide-right' | 'slide-left';
+
+interface CartDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  animationType?: AnimationType;
+  cart: ICart | null;
+  error: Error | null;
+  refetch: () => Promise<void>;
+}
+
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch }: CartDrawerProps) {
+  const { isClosing, handleClose, shouldRender } = useCartDrawer({
+    isOpen,
+    onClose,
+    animationDuration: 300,
+  });
+
+  // Refetch cart when drawer opens (for cart icon clicks)
+  // This runs silently in background, won't show loading state
+  useEffect(() => {
+    if (isOpen) {
+      refetch().catch(() => {
+        // Silently handle errors, error state will be shown if needed
+      });
+    }
+  }, [isOpen, refetch]);
+
+  if (!shouldRender) return null;
+
+  const formatPrice = (price: number, currency: string) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency || 'USD',
+    }).format(price / 100);
+  };
+
+  const overlayClassName = `${styles.overlay} ${isClosing ? styles.overlayClosing : ''}`;
+  
+  const animationClass = animationType === 'slide-right' ? styles.slideRight : styles.slideLeft;
+  const closingClass = animationType === 'slide-right' 
+    ? (isClosing ? styles.slideRightClosing : '')
+    : (isClosing ? styles.slideLeftClosing : '');
+  const drawerClassName = `${styles.drawer} ${animationClass} ${closingClass}`;
+
+  return (
+    <>
+      <div 
+        className={overlayClassName}
+        onClick={handleClose}
+      />
+      <div className={drawerClassName}>
+        <div className={styles.header}>
+          <h2 className={styles.title}>Cart</h2>
+          <button onClick={handleClose} className={styles.close}>Close</button>
+        </div>
+        <div className={styles.content}>
+          {error && <div className={styles.error}>Error: {error.message}</div>}
+          {cart ? (
+            <>
+              {cart.item_count === 0 ? (
+                <div className={styles.empty}>
+                  <p>Your cart is empty</p>
+                </div>
+              ) : (
+                <>
+                  <div className={styles.items}>
+                    {cart.items.map((item) => (
+                      <Product key={item.id} item={item} currency={cart.currency} />
+                    ))}
+                  </div>
+                  <div className={styles.footer}>
+                    <div className={styles.total}>
+                      <span className={styles.totalLabel}>Total:</span>
+                      <span className={styles.totalPrice}>{formatPrice(cart.total_price, cart.currency)}</span>
+                    </div>
+                    <a href="/cart" className={styles.checkoutButton}>
+                      Checkout
+                    </a>
+                  </div>
+                </>
+              )}
+            </>
+          ) : (
+            <div className={styles.empty}>
+              <p>Your cart is empty</p>
+            </div>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+

@@ -2,7 +2,8 @@ import { useState, useCallback } from 'react';
 import { useCartIconClick } from './hooks/useCartIconClick';
 import { useAddToCart } from './hooks/useAddToCart';
 import { useCart } from './hooks/useCart';
-import { CartDrawer } from './components/CartDrawer';
+import { CartDrawer } from './components/CartDrawer/CartDrawer';
+import type { ICartItem } from './types/ICart';
 
 // Change this to switch animation types:
 // 'slide-right' | 'slide-left'
