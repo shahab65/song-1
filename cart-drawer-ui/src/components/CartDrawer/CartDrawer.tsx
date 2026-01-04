@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useCartDrawer } from '../../hooks/useCartDrawer';
 import type { ICart } from '../../types/ICart';
 import { Product } from '../Product/Product';
-import { RecommendedProduct } from '../RecommendedProduct/RecommendedProduct';
-import { getRecommendedProduct, type IRecommendedProduct } from '../../utils/getRecommendedProduct';
+import { RecommendedProductsCarousel } from '../RecommendedProduct/RecommendedProductsCarousel';
+import { getRecommendedProducts, type IRecommendedProduct } from '../../utils/getRecommendedProduct';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -25,7 +25,7 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
   });
 
   const [isMobile, setIsMobile] = useState(false);
-  const [recommendedProduct, setRecommendedProduct] = useState<IRecommendedProduct | null>(null);
+  const [recommendedProducts, setRecommendedProducts] = useState<IRecommendedProduct[]>([]);
 
   // Detect mobile view (below 768px)
   useEffect(() => {
@@ -38,22 +38,20 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Fetch recommended product when drawer opens
+  // Fetch recommended products when drawer opens
   useEffect(() => {
-    if (isOpen && !recommendedProduct) {
-      getRecommendedProduct().then(setRecommendedProduct).catch(() => {
+    if (isOpen && recommendedProducts.length === 0) {
+      getRecommendedProducts(5).then(setRecommendedProducts).catch(() => {
         // Silently handle errors
       });
     }
-  }, [isOpen, recommendedProduct]);
+  }, [isOpen, recommendedProducts.length]);
 
-  // Check if recommended product is already in cart
-  const isRecommendedProductInCart = recommendedProduct && cart
-    ? cart.items.some(item => item.variant_id === recommendedProduct.variant_id)
-    : false;
-
-  // Only show recommended product if it's not in cart
-  const shouldShowRecommendedProduct = recommendedProduct && !isRecommendedProductInCart;
+  // Filter out products that are already in cart
+  const availableRecommendedProducts = recommendedProducts.filter(product => {
+    if (!cart) return true;
+    return !cart.items.some(item => item.variant_id === product.variant_id);
+  });
 
   // Refetch cart when drawer opens (for cart icon clicks)
   // This runs silently in background, won't show loading state
@@ -143,9 +141,9 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
         </div>
         {cart && cart.item_count > 0 && (
           <div className={styles.footer}>
-            {shouldShowRecommendedProduct && (
-              <RecommendedProduct
-                product={recommendedProduct}
+            {availableRecommendedProducts.length > 0 && (
+              <RecommendedProductsCarousel
+                products={availableRecommendedProducts}
                 currency={cart.currency}
                 onAddToCart={refetch}
               />

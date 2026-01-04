@@ -62,7 +62,12 @@ export function Product({ item, currency, onQuantityChange }: ProductProps) {
         )}
       </div>
       <div className={styles.details}>
-        <h3 className={styles.title}>{item.title}</h3>
+        <h3 
+          className={styles.title}
+          onClick={() => window.location.href = item.url}
+        >
+          {item.title}
+        </h3>
         {item.variant_title && (
           <p className={styles.variant}>{item.variant_title}</p>
         )}

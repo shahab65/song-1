@@ -51,7 +51,12 @@ export function RecommendedProduct({ product, currency, onAddToCart }: Recommend
           </div>
         )}
         <div className={styles.details}>
-          <h4 className={styles.productTitle}>{product.title}</h4>
+          <h4 
+            className={styles.productTitle}
+            onClick={() => window.location.href = `/products/${product.handle}`}
+          >
+            {product.title}
+          </h4>
           <div className={styles.priceRow}>
             <span className={styles.price}>{formatPrice(product.price, currency)}</span>
             {product.compare_at_price && product.compare_at_price > product.price && (
