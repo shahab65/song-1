@@ -18,7 +18,7 @@
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
     "custom:deploy":"cd cart-drawer-ui && yarn build && cd .. && shopify app deploy",
-    "custom:dev":"shopify app dev --tunnel-url=https://2f018a4d0f74.ngrok-free.app:3000",
+    "custom:dev":"shopify app dev --tunnel-url=https://32740652d38d.ngrok-free.app:3000",
     "cart-drawer-run":"cd cart-drawer-ui && yarn dev",
     "run-all":"yarn custom:dev & yarn cart-drawer-run"
   },
