@@ -37,7 +37,7 @@ function App() {
     onCartUpdated: handleCartUpdated,
     optimisticCartUpdate: handleOptimisticCartUpdate,
   });
-
+console.log("v2");
   return (
     <CartDrawer 
       isOpen={isOpen} 

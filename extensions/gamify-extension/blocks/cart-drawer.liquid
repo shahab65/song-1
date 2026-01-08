@@ -13,7 +13,7 @@
 
 {% schema %}
 {
-  "name": "Cart drawer container",
+  "name": "Cart drawer 2",
   "target": "body",
   "settings": []
 }
@@ -31,5 +31,6 @@
 {% if debug_mode == 'true' %}
     <script type="module" src="http://localhost:5173/src/main.tsx"></script>
   {% else %}
+    <link rel="stylesheet" href="{{ 'cart-drawer.css' | asset_url }}">
     <script src="{{ 'cart-drawer.js' | asset_url }}" defer></script>
   {% endif %}
