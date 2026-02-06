@@ -27,6 +27,7 @@ export default function App() {
         <Link to="/app/upload-file">upload file</Link>
         <Link to="/app/song-list">song list</Link>
         <Link to="/app/add-to-cart-motion">add to cart motion</Link>
+        <Link to="/app/customize">customize</Link>
       </NavMenu>
       <Outlet />
     </AppProvider>

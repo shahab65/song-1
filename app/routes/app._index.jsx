@@ -2,6 +2,7 @@ import { Page, Layout } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { AppEmbedStatus } from "../components/AppEmbedStatus";
+import { CustomizeCard } from "../components/CustomizeCard";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
@@ -15,6 +16,9 @@ export default function Index() {
       <Layout>
         <Layout.Section>
           <AppEmbedStatus />
+        </Layout.Section>
+        <Layout.Section>
+          <CustomizeCard />
         </Layout.Section>
       </Layout>
     </Page>
