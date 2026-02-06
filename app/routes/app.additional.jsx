@@ -13,6 +13,8 @@ import {
 import { TitleBar, useAppBridge } from "@shopify/app-bridge-react";
 import { useLoaderData } from "@remix-run/react"; import { authenticate } from "../shopify.server";
 import ProductList from "./components/ProductList";
+import { useCartDrawerStatus } from "../hooks";
+
 export const loader = async ({ request }) => {
   const { admin } = await authenticate.admin(request);
 
@@ -61,10 +63,12 @@ export const loader = async ({ request }) => {
 export default function AdditionalPage() {
   const { shop, products } = useLoaderData();
   const app = useAppBridge();
-  console.log("shops", shop);
-  console.log(app.config.shop)
-  console.log(app);
-  console.log(products);
+  const { status, refresh } = useCartDrawerStatus(app);
+  console.log("status/333333#####3", status);
+  // console.log("shops", shop);
+  // console.log(app.config.shop)
+  // console.log(app);
+  // console.log(products);
 
   const onWriteSomethingOnStore = () => {
     alert('h')
@@ -75,9 +79,10 @@ export default function AdditionalPage() {
       <TitleBar title="Additional page" />
       <Layout>
         <Layout.Section>
-
+          <p>{status.active ? "active" : "inactive"}</p>
+          adad asd a ad
           <p>{shop.metafield.value}</p>
-          <Button onClick={() => app.toast.show("Hello")}>show toeast</Button>
+          <Button onClick={() => app.toast.show("Hello")}>show toe4ast</Button>
           <Button onClick={onWriteSomethingOnStore}>write something on store</Button>
           <Card>
             <BlockStack gap="300">
