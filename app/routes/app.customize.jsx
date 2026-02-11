@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Page, Layout, Card, TextField, Button, InlineStack, Thumbnail, ResourceList, ResourceItem, Text } from "@shopify/polaris";
+import { Page, Layout, Card, TextField, Button, InlineStack, BlockStack, Thumbnail, ResourceList, ResourceItem, Text, ColorPicker, hsbToHex, hexToRgb, rgbToHsb } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { CartDrawer } from "../../cart-drawer-ui/src/components/CartDrawer/CartDrawer";
@@ -78,7 +78,30 @@ function parseGid(gid) {
 export default function Customize() {
     const [title, setTitle] = useState("Cart");
     const [selectedProducts, setSelectedProducts] = useState([]);
+    const [color, setColor] = useState({
+        hue: 120,
+        brightness: 1,
+        saturation: 1,
+    });
+    const [hexInput, setHexInput] = useState(hsbToHex({ hue: 120, brightness: 1, saturation: 1 }).replace("#", ""));
 
+    const handleColorPickerChange = useCallback((newColor) => {
+        setColor(newColor);
+        setHexInput(hsbToHex(newColor).replace("#", ""));
+    }, []);
+
+    const handleHexChange = useCallback((value) => {
+        const raw = value.replace("#", "");
+        setHexInput(raw);
+        let expanded = raw;
+        if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+            expanded = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
+        }
+        if (/^[0-9a-fA-F]{6}$/.test(expanded)) {
+            const rgb = hexToRgb(`#${expanded}`);
+            setColor(rgbToHsb(rgb));
+        }
+    }, []);
     const handlePickProducts = useCallback(async () => {
         const selected = await shopify.resourcePicker({ type: "product", multiple: true });
         if (!selected) return;
@@ -118,6 +141,34 @@ export default function Customize() {
                         />
                     </Card>
                     <Card>
+                        <BlockStack gap="300">
+                            <Text as="h2" variant="headingSm">Accent Color</Text>
+                            <InlineStack gap="400" blockAlign="center">
+                                <ColorPicker onChange={handleColorPickerChange} color={color} />
+                                <BlockStack gap="200">
+                                    <div
+                                        style={{
+                                            width: 48,
+                                            height: 48,
+                                            borderRadius: 8,
+                                            backgroundColor: hsbToHex(color),
+                                            border: "1px solid #e5e5e5",
+                                        }}
+                                    />
+                                    <TextField
+                                        label="Hex"
+                                        labelHidden
+                                        value={hexInput}
+                                        onChange={handleHexChange}
+                                        autoComplete="off"
+                                        prefix="#"
+                                        maxLength={7}
+                                    />
+                                </BlockStack>
+                            </InlineStack>
+                        </BlockStack>
+                    </Card>
+                    <Card>
                         <InlineStack align="space-between" blockAlign="center">
                             <Text as="h2" variant="headingSm">Preview Products</Text>
                             <Button onClick={handlePickProducts}>Select products</Button>
@@ -151,6 +202,7 @@ export default function Customize() {
                         title={title}
                         showOverlay={false}
                         preview
+                        checkoutButtonColor={hsbToHex(color)}
                     />
                 </Layout.Section>
             </Layout>

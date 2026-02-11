@@ -18,9 +18,10 @@ interface CartDrawerProps {
   title?: string;
   showOverlay?: boolean;
   preview?: boolean;
+  checkoutButtonColor?: string;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
@@ -158,7 +159,11 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
               <span className={styles.totalLabel}>Total:</span>
               <span className={styles.totalPrice}>{formatPrice(cart.total_price, cart.currency)}</span>
             </div>
-            <a href="/checkout" className={styles.checkoutButton}>
+            <a
+              href="/checkout"
+              className={styles.checkoutButton}
+              style={checkoutButtonColor ? { backgroundColor: checkoutButtonColor } : undefined}
+            >
               Checkout
             </a>
           </div>
