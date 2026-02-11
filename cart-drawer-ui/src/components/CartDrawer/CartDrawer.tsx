@@ -15,13 +15,17 @@ interface CartDrawerProps {
   cart: ICart | null;
   error: Error | null;
   refetch: () => Promise<void>;
+  title?: string;
+  showOverlay?: boolean;
+  preview?: boolean;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
     animationDuration: 300,
+    preview,
   });
 
   const [isMobile, setIsMobile] = useState(false);
@@ -74,26 +78,28 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
 
   const overlayClassName = `${styles.overlay} ${isClosing ? styles.overlayClosing : ''}`;
   
-  // Use bottom slide on mobile, otherwise use the specified animation type
-  const animationClass = isMobile 
+  // In preview mode, use static positioning with no animations
+  const animationClass = preview ? '' : (isMobile 
     ? styles.slideBottom 
-    : (animationType === 'slide-right' ? styles.slideRight : styles.slideLeft);
-  const closingClass = isMobile
+    : (animationType === 'slide-right' ? styles.slideRight : styles.slideLeft));
+  const closingClass = preview ? '' : (isMobile
     ? (isClosing ? styles.slideBottomClosing : '')
     : (animationType === 'slide-right' 
       ? (isClosing ? styles.slideRightClosing : '')
-      : (isClosing ? styles.slideLeftClosing : ''));
-  const drawerClassName = `${styles.drawer} ${animationClass} ${closingClass}`;
+      : (isClosing ? styles.slideLeftClosing : '')));
+  const drawerClassName = `${styles.drawer} ${preview ? styles.drawerPreview : ''} ${animationClass} ${closingClass}`;
 
   return (
     <>
-      <div 
-        className={overlayClassName}
-        onClick={handleClose}
-      />
+      {showOverlay && (
+        <div 
+          className={overlayClassName}
+          onClick={handleClose}
+        />
+      )}
       <div className={drawerClassName}>
         <div className={styles.header}>
-          <h2 className={styles.title}>Cart</h2>
+          <h2 className={styles.title}>{title}</h2>
           <button onClick={handleClose} className={styles.close} aria-label="Close cart">
             <svg
               width="20"

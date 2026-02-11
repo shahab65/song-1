@@ -4,14 +4,17 @@ interface UseCartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   animationDuration?: number;
+  preview?: boolean;
 }
 
-export function useCartDrawer({ isOpen, onClose, animationDuration = 300 }: UseCartDrawerProps) {
+export function useCartDrawer({ isOpen, onClose, animationDuration = 300, preview = false }: UseCartDrawerProps) {
   const [isClosing, setIsClosing] = useState(false);
   const timeoutRef = useRef<number | null>(null);
 
-  // Handle body overflow
+  // Handle body overflow (skip in preview mode)
   useEffect(() => {
+    if (preview) return;
+
     if (isOpen) {
       document.body.style.overflow = 'hidden';
     } else {
@@ -24,7 +27,7 @@ export function useCartDrawer({ isOpen, onClose, animationDuration = 300 }: UseC
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [isOpen]);
+  }, [isOpen, preview]);
 
   // Reset closing state when drawer opens (necessary for animation state)
   // Using useLayoutEffect to synchronize with visual updates

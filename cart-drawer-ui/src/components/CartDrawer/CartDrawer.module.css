@@ -15,7 +15,7 @@
 }
 
 .overlayClosing {
-  animation: fadeOut 0.3s ease-out;
+  animation: fadeOut 0.3s ease-out forwards;
 }
 
 .drawer {
@@ -27,6 +27,16 @@
   z-index: 10001;
   display: flex;
   flex-direction: column;
+}
+
+.drawerPreview {
+  position: static;
+  width: 100%;
+  height: auto;
+  min-height: 400px;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  z-index: auto;
 }
 
 @media (max-width: 767px) {
@@ -164,7 +174,7 @@
 }
 
 .slideRightClosing {
-  animation: slideOutRight 0.3s ease-out;
+  animation: slideOutRight 0.3s ease-out forwards;
 }
 
 @keyframes slideInRight {
@@ -197,7 +207,7 @@
 }
 
 .slideLeftClosing {
-  animation: slideOutLeft 0.3s ease-out;
+  animation: slideOutLeft 0.3s ease-out forwards;
 }
 
 @keyframes slideInLeft {
@@ -249,7 +259,7 @@
 }
 
 .slideBottomClosing {
-  animation: slideOutBottom 0.3s ease-out;
+  animation: slideOutBottom 0.3s ease-out forwards;
 }
 
 @keyframes slideInBottom {

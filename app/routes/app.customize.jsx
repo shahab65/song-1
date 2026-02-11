@@ -1,17 +1,159 @@
-import { Page } from "@shopify/polaris";
+import { useState, useCallback } from "react";
+import { Page, Layout, Card, TextField, Button, InlineStack, Thumbnail, ResourceList, ResourceItem, Text } from "@shopify/polaris";
 import { TitleBar } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
+import { CartDrawer } from "../../cart-drawer-ui/src/components/CartDrawer/CartDrawer";
 
 export const loader = async ({ request }) => {
-  await authenticate.admin(request);
-  return null;
+    await authenticate.admin(request);
+    return null;
 };
 
+function selectedProductsToCart(products) {
+    const items = products.map((p) => ({
+        id: p.variantId,
+        variant_id: p.variantId,
+        key: String(p.variantId),
+        title: p.title,
+        product_title: p.title,
+        variant_title: p.variantTitle === "Default Title" ? null : p.variantTitle,
+        price: p.price,
+        original_price: p.price,
+        presentment_price: p.price / 100,
+        discounted_price: p.price,
+        line_price: p.price,
+        original_line_price: p.price,
+        final_price: p.price,
+        final_line_price: p.price,
+        quantity: 1,
+        image: p.image,
+        featured_image: { url: p.image, alt: p.title, width: 200, height: 200, aspect_ratio: 1 },
+        url: `/products/${p.handle}`,
+        handle: p.handle,
+        vendor: "",
+        sku: null,
+        grams: 0,
+        taxable: true,
+        product_id: p.productId,
+        product_has_only_default_variant: false,
+        gift_card: false,
+        requires_shipping: true,
+        product_type: "",
+        product_description: null,
+        variant_options: [],
+        options_with_values: [],
+        properties: {},
+        discounts: [],
+        line_level_discount_allocations: [],
+        line_level_total_discount: 0,
+        total_discount: 0,
+        quantity_rule: { min: 1, max: null, increment: 1 },
+        has_components: false,
+    }));
+
+    const totalPrice = items.reduce((sum, item) => sum + item.price, 0);
+
+    return {
+        token: "preview",
+        note: "",
+        attributes: {},
+        original_total_price: totalPrice,
+        total_price: totalPrice,
+        total_discount: 0,
+        total_weight: 0,
+        item_count: items.length,
+        items,
+        requires_shipping: true,
+        currency: "USD",
+        items_subtotal_price: totalPrice,
+        cart_level_discount_applications: [],
+        discount_codes: [],
+    };
+}
+
+function parseGid(gid) {
+    return Number(gid.split("/").pop());
+}
+
 export default function Customize() {
-  return (
-    <Page>
-      <TitleBar title="Customize Cart Drawer" />
-      <p>Cart drawer customization options coming soon.</p>
-    </Page>
-  );
+    const [title, setTitle] = useState("Cart");
+    const [selectedProducts, setSelectedProducts] = useState([]);
+
+    const handlePickProducts = useCallback(async () => {
+        const selected = await shopify.resourcePicker({ type: "product", multiple: true });
+        if (!selected) return;
+
+        const products = selected.flatMap((product) =>
+            product.variants.map((variant) => ({
+                productId: parseGid(product.id),
+                variantId: parseGid(variant.id),
+                title: product.title,
+                variantTitle: variant.title,
+                handle: product.handle,
+                price: Math.round(parseFloat(variant.price) * 100),
+                image: variant.image?.originalSrc || product.images?.[0]?.originalSrc || "",
+            }))
+        );
+
+        setSelectedProducts(products);
+    }, []);
+
+    const handleRemoveProduct = useCallback((variantId) => {
+        setSelectedProducts((prev) => prev.filter((p) => p.variantId !== variantId));
+    }, []);
+
+    const cart = selectedProducts.length > 0 ? selectedProductsToCart(selectedProducts) : null;
+
+    return (
+        <Page fullWidth>
+            <TitleBar title="Customize Cart Drawer" />
+            <Layout>
+                <Layout.Section>
+                    <Card>
+                        <TextField
+                            label="Cart Drawer Title"
+                            value={title}
+                            onChange={setTitle}
+                            autoComplete="off"
+                        />
+                    </Card>
+                    <Card>
+                        <InlineStack align="space-between" blockAlign="center">
+                            <Text as="h2" variant="headingSm">Preview Products</Text>
+                            <Button onClick={handlePickProducts}>Select products</Button>
+                        </InlineStack>
+                        {selectedProducts.length > 0 && (
+                            <ResourceList
+                                items={selectedProducts}
+                                renderItem={(product) => (
+                                    <ResourceItem
+                                        id={String(product.variantId)}
+                                        media={<Thumbnail source={product.image || ""} alt={product.title} size="small" />}
+                                        shortcutActions={[{ content: "Remove", onAction: () => handleRemoveProduct(product.variantId) }]}
+                                    >
+                                        <Text as="span" variant="bodyMd" fontWeight="semibold">{product.title}</Text>
+                                        {product.variantTitle !== "Default Title" && (
+                                            <Text as="p" variant="bodySm" tone="subdued">{product.variantTitle}</Text>
+                                        )}
+                                    </ResourceItem>
+                                )}
+                            />
+                        )}
+                    </Card>
+                </Layout.Section>
+                <Layout.Section variant="oneThird">
+                    <CartDrawer
+                        isOpen={true}
+                        onClose={() => { }}
+                        cart={cart}
+                        error={null}
+                        refetch={async () => { }}
+                        title={title}
+                        showOverlay={false}
+                        preview
+                    />
+                </Layout.Section>
+            </Layout>
+        </Page>
+    );
 }
