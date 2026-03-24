@@ -9,10 +9,13 @@ export const loader = async ({ request }) => {
     const { admin } = await authenticate.admin(request);
     const response = await admin.graphql(
         `#graphql
-      query CustomizeCheckoutButtonColor {
+      query CustomizeCartDrawer {
         shop {
           id
-          metafield(namespace: "custom", key: "checkout_button_color") {
+          checkoutButtonColor: metafield(namespace: "custom", key: "checkout_button_color") {
+            value
+          }
+          cartDrawerTitle: metafield(namespace: "custom", key: "cart_drawer_title") {
             value
           }
         }
@@ -22,7 +25,8 @@ export const loader = async ({ request }) => {
     const { data } = await response.json();
     return {
         shopId: data.shop.id,
-        checkoutButtonColor: data.shop.metafield?.value || "#000000",
+        checkoutButtonColor: data.shop.checkoutButtonColor?.value || "#000000",
+        cartDrawerTitle: data.shop.cartDrawerTitle?.value || "Cart",
     };
 };
 
@@ -31,14 +35,19 @@ export const action = async ({ request }) => {
     const formData = await request.formData();
     const shopId = formData.get("shopId");
     const checkoutButtonColor = formData.get("checkoutButtonColor");
+    const cartDrawerTitle = formData.get("cartDrawerTitle");
 
-    if (typeof shopId !== "string" || typeof checkoutButtonColor !== "string") {
+    if (
+        typeof shopId !== "string" ||
+        typeof checkoutButtonColor !== "string" ||
+        typeof cartDrawerTitle !== "string"
+    ) {
         return { ok: false };
     }
 
     const response = await admin.graphql(
         `#graphql
-      mutation SetCheckoutButtonColor($metafields: [MetafieldsSetInput!]!) {
+      mutation SetCartDrawerSettings($metafields: [MetafieldsSetInput!]!) {
         metafieldsSet(metafields: $metafields) {
           userErrors {
             field
@@ -57,15 +66,24 @@ export const action = async ({ request }) => {
                         type: "single_line_text_field",
                         value: checkoutButtonColor,
                     },
+                    {
+                        ownerId: shopId,
+                        namespace: "custom",
+                        key: "cart_drawer_title",
+                        type: "single_line_text_field",
+                        value: cartDrawerTitle.trim() || "Cart",
+                    },
                 ],
             },
         }
     );
     const { data } = await response.json();
     const hasErrors = data?.metafieldsSet?.userErrors?.length > 0;
+    const savedTitle = cartDrawerTitle.trim() || "Cart";
     return {
         ok: !hasErrors,
         checkoutButtonColor,
+        cartDrawerTitle: savedTitle,
     };
 };
 
@@ -152,13 +170,15 @@ function hexToHsbColor(hex) {
 }
 
 export default function Customize() {
-    const { shopId, checkoutButtonColor } = useLoaderData();
+    const { shopId, checkoutButtonColor, cartDrawerTitle } = useLoaderData();
     const fetcher = useFetcher();
     const shopify = useAppBridge();
     const initialHex = normalizeHex(checkoutButtonColor) || "#000000";
+    const initialTitle = cartDrawerTitle?.trim() || "Cart";
 
-    const [title, setTitle] = useState("Cart");
+    const [title, setTitle] = useState(initialTitle);
     const [selectedProducts, setSelectedProducts] = useState([]);
+    const [savedTitle, setSavedTitle] = useState(initialTitle);
     const [savedHex, setSavedHex] = useState(initialHex);
     const [color, setColor] = useState(() => hexToHsbColor(initialHex));
     const [hexInput, setHexInput] = useState(initialHex.replace("#", ""));
@@ -182,26 +202,35 @@ export default function Customize() {
     }, []);
 
     const currentHex = hsbToHex(color).toLowerCase();
-    const hasChanges = currentHex !== savedHex;
+    const normalizedTitle = title.trim() || "Cart";
+    const hasChanges =
+        currentHex !== savedHex || normalizedTitle !== savedTitle;
 
     const handleSave = useCallback(() => {
         fetcher.submit(
-            { shopId, checkoutButtonColor: currentHex },
+            {
+                shopId,
+                checkoutButtonColor: currentHex,
+                cartDrawerTitle: normalizedTitle,
+            },
             { method: "post" }
         );
-    }, [fetcher, shopId, currentHex]);
+    }, [fetcher, shopId, currentHex, normalizedTitle]);
 
     const handleDiscard = useCallback(() => {
         const resetColor = hexToHsbColor(savedHex);
         setColor(resetColor);
         setHexInput(savedHex.replace("#", ""));
+        setTitle(savedTitle);
         shopify.saveBar.hide("customize-save-bar");
-    }, [savedHex, shopify]);
+    }, [savedHex, savedTitle, shopify]);
 
     useEffect(() => {
         if (fetcher.state === "idle" && fetcher.data?.ok) {
             setSavedHex(fetcher.data.checkoutButtonColor.toLowerCase());
-            shopify.toast.show("Checkout button color saved");
+            setSavedTitle(fetcher.data.cartDrawerTitle);
+            setTitle(fetcher.data.cartDrawerTitle);
+            shopify.toast.show("Cart drawer settings saved");
         }
     }, [fetcher.state, fetcher.data, shopify]);
 

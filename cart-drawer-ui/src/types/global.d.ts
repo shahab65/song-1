@@ -5,6 +5,7 @@ declare global {
     gami?: {
       cart?: ICart;
       checkoutButtonColor?: string | null;
+      cartDrawerTitle?: string | null;
     };
   }
 }

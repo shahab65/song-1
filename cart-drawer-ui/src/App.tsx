@@ -13,6 +13,8 @@ function App() {
   const [isOpen, setIsOpen] = useState(false);
   const { cart, error, refetch, updateCartOptimistically } = useCart();
   const checkoutButtonColor = window.gami?.checkoutButtonColor ?? undefined;
+  const drawerTitle =
+    window.gami?.cartDrawerTitle?.trim() || "Cart";
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -35,6 +37,10 @@ function App() {
     await refetch();
   }, [refetch]);
 
+  const refetchCart = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
+
   useCartIconClick(openCart);
   useAddToCart({
     openCart: openCart,
@@ -49,7 +55,8 @@ function App() {
       animationType={DRAWER_ANIMATION_TYPE}
       cart={cart}
       error={error}
-      refetch={refetch}
+      refetch={refetchCart}
+      title={drawerTitle}
       checkoutButtonColor={checkoutButtonColor}
     />
   );

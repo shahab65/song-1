@@ -27,6 +27,7 @@
   // Pass cart data from Liquid to React
   window.gami.cart = {{ cart | json }};
   window.gami.checkoutButtonColor = {{ shop.metafields.custom.checkout_button_color.value | json }};
+  window.gami.cartDrawerTitle = {{ shop.metafields.custom.cart_drawer_title.value | json }};
 </script>
 
 {% if debug_mode == 'true' %}
