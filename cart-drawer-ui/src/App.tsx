@@ -1,17 +1,18 @@
-import { useState, useCallback } from 'react';
-import { useCartIconClick } from './hooks/useCartIconClick';
-import { useAddToCart } from './hooks/useAddToCart';
-import { useCart } from './hooks/useCart';
-import { CartDrawer } from './components/CartDrawer/CartDrawer';
-import type { ICartItem } from './types/ICart';
+import { useState, useCallback } from "react";
+import { useCartIconClick } from "./hooks/useCartIconClick";
+import { useAddToCart } from "./hooks/useAddToCart";
+import { useCart } from "./hooks/useCart";
+import { CartDrawer } from "./components/CartDrawer/CartDrawer";
+import type { ICartItem } from "./types/ICart";
 
 // Change this to switch animation types:
 // 'slide-right' | 'slide-left'
-const DRAWER_ANIMATION_TYPE = 'slide-right';
+const DRAWER_ANIMATION_TYPE = "slide-right";
 
 function App() {
   const [isOpen, setIsOpen] = useState(false);
   const { cart, error, refetch, updateCartOptimistically } = useCart();
+  const checkoutButtonColor = window.gami?.checkoutButtonColor ?? undefined;
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -21,10 +22,13 @@ function App() {
     setIsOpen(false);
   }, []);
 
-  const handleOptimisticCartUpdate = useCallback((addToCartResponse: ICartItem[]) => {
-    // Optimistically update cart state immediately
-    updateCartOptimistically(addToCartResponse);
-  }, [updateCartOptimistically]);
+  const handleOptimisticCartUpdate = useCallback(
+    (addToCartResponse: ICartItem[]) => {
+      // Optimistically update cart state immediately
+      updateCartOptimistically(addToCartResponse);
+    },
+    [updateCartOptimistically],
+  );
 
   const handleCartUpdated = useCallback(async () => {
     // Sync with real cart data in background
@@ -32,20 +36,21 @@ function App() {
   }, [refetch]);
 
   useCartIconClick(openCart);
-  useAddToCart({ 
+  useAddToCart({
     openCart: openCart,
     onCartUpdated: handleCartUpdated,
     optimisticCartUpdate: handleOptimisticCartUpdate,
   });
-console.log("v2");
+  console.log("v3");
   return (
-    <CartDrawer 
-      isOpen={isOpen} 
+    <CartDrawer
+      isOpen={isOpen}
       onClose={closeCart}
       animationType={DRAWER_ANIMATION_TYPE}
       cart={cart}
       error={error}
       refetch={refetch}
+      checkoutButtonColor={checkoutButtonColor}
     />
   );
 }

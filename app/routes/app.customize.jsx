@@ -1,12 +1,72 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Page, Layout, Card, TextField, Button, InlineStack, BlockStack, Thumbnail, ResourceList, ResourceItem, Text, ColorPicker, hsbToHex, hexToRgb, rgbToHsb } from "@shopify/polaris";
-import { TitleBar } from "@shopify/app-bridge-react";
+import { useLoaderData, useFetcher } from "@remix-run/react";
+import { TitleBar, SaveBar, useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { CartDrawer } from "../../cart-drawer-ui/src/components/CartDrawer/CartDrawer";
 
 export const loader = async ({ request }) => {
-    await authenticate.admin(request);
-    return null;
+    const { admin } = await authenticate.admin(request);
+    const response = await admin.graphql(
+        `#graphql
+      query CustomizeCheckoutButtonColor {
+        shop {
+          id
+          metafield(namespace: "custom", key: "checkout_button_color") {
+            value
+          }
+        }
+      }
+    `
+    );
+    const { data } = await response.json();
+    return {
+        shopId: data.shop.id,
+        checkoutButtonColor: data.shop.metafield?.value || "#000000",
+    };
+};
+
+export const action = async ({ request }) => {
+    const { admin } = await authenticate.admin(request);
+    const formData = await request.formData();
+    const shopId = formData.get("shopId");
+    const checkoutButtonColor = formData.get("checkoutButtonColor");
+
+    if (typeof shopId !== "string" || typeof checkoutButtonColor !== "string") {
+        return { ok: false };
+    }
+
+    const response = await admin.graphql(
+        `#graphql
+      mutation SetCheckoutButtonColor($metafields: [MetafieldsSetInput!]!) {
+        metafieldsSet(metafields: $metafields) {
+          userErrors {
+            field
+            message
+          }
+        }
+      }
+    `,
+        {
+            variables: {
+                metafields: [
+                    {
+                        ownerId: shopId,
+                        namespace: "custom",
+                        key: "checkout_button_color",
+                        type: "single_line_text_field",
+                        value: checkoutButtonColor,
+                    },
+                ],
+            },
+        }
+    );
+    const { data } = await response.json();
+    const hasErrors = data?.metafieldsSet?.userErrors?.length > 0;
+    return {
+        ok: !hasErrors,
+        checkoutButtonColor,
+    };
 };
 
 function selectedProductsToCart(products) {
@@ -75,15 +135,33 @@ function parseGid(gid) {
     return Number(gid.split("/").pop());
 }
 
+function normalizeHex(value) {
+    if (typeof value !== "string") return null;
+    const raw = value.replace("#", "").trim();
+    if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+        return `#${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`.toLowerCase();
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(raw)) {
+        return `#${raw}`.toLowerCase();
+    }
+    return null;
+}
+
+function hexToHsbColor(hex) {
+    return rgbToHsb(hexToRgb(hex));
+}
+
 export default function Customize() {
+    const { shopId, checkoutButtonColor } = useLoaderData();
+    const fetcher = useFetcher();
+    const shopify = useAppBridge();
+    const initialHex = normalizeHex(checkoutButtonColor) || "#000000";
+
     const [title, setTitle] = useState("Cart");
     const [selectedProducts, setSelectedProducts] = useState([]);
-    const [color, setColor] = useState({
-        hue: 120,
-        brightness: 1,
-        saturation: 1,
-    });
-    const [hexInput, setHexInput] = useState(hsbToHex({ hue: 120, brightness: 1, saturation: 1 }).replace("#", ""));
+    const [savedHex, setSavedHex] = useState(initialHex);
+    const [color, setColor] = useState(() => hexToHsbColor(initialHex));
+    const [hexInput, setHexInput] = useState(initialHex.replace("#", ""));
 
     const handleColorPickerChange = useCallback((newColor) => {
         setColor(newColor);
@@ -102,6 +180,39 @@ export default function Customize() {
             setColor(rgbToHsb(rgb));
         }
     }, []);
+
+    const currentHex = hsbToHex(color).toLowerCase();
+    const hasChanges = currentHex !== savedHex;
+
+    const handleSave = useCallback(() => {
+        fetcher.submit(
+            { shopId, checkoutButtonColor: currentHex },
+            { method: "post" }
+        );
+    }, [fetcher, shopId, currentHex]);
+
+    const handleDiscard = useCallback(() => {
+        const resetColor = hexToHsbColor(savedHex);
+        setColor(resetColor);
+        setHexInput(savedHex.replace("#", ""));
+        shopify.saveBar.hide("customize-save-bar");
+    }, [savedHex, shopify]);
+
+    useEffect(() => {
+        if (fetcher.state === "idle" && fetcher.data?.ok) {
+            setSavedHex(fetcher.data.checkoutButtonColor.toLowerCase());
+            shopify.toast.show("Checkout button color saved");
+        }
+    }, [fetcher.state, fetcher.data, shopify]);
+
+    useEffect(() => {
+        if (fetcher.state !== "idle") return;
+        if (hasChanges) {
+            shopify.saveBar.show("customize-save-bar");
+            return;
+        }
+        shopify.saveBar.hide("customize-save-bar");
+    }, [fetcher.state, hasChanges, shopify]);
     const handlePickProducts = useCallback(async () => {
         const selected = await shopify.resourcePicker({ type: "product", multiple: true });
         if (!selected) return;
@@ -119,7 +230,7 @@ export default function Customize() {
         );
 
         setSelectedProducts(products);
-    }, []);
+    }, [shopify]);
 
     const handleRemoveProduct = useCallback((variantId) => {
         setSelectedProducts((prev) => prev.filter((p) => p.variantId !== variantId));
@@ -130,6 +241,17 @@ export default function Customize() {
     return (
         <Page fullWidth>
             <TitleBar title="Customize Cart Drawer" />
+            <SaveBar id="customize-save-bar">
+                <button
+                    variant="primary"
+                    loading={fetcher.state !== "idle" ? "" : false}
+                    onClick={handleSave}
+                />
+                <button
+                    onClick={handleDiscard}
+                    disabled={fetcher.state !== "idle"}
+                />
+            </SaveBar>
             <Layout>
                 <Layout.Section>
                     <Card>

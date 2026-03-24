@@ -4,6 +4,7 @@ declare global {
   interface Window {
     gami?: {
       cart?: ICart;
+      checkoutButtonColor?: string | null;
     };
   }
 }
