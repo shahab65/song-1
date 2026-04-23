@@ -28,6 +28,7 @@
   window.gami.cart = {{ cart | json }};
   window.gami.checkoutButtonColor = {{ shop.metafields.custom.checkout_button_color.value | json }};
   window.gami.cartDrawerTitle = {{ shop.metafields.custom.cart_drawer_title.value | json }};
+  window.gami.freeShippingThreshold = {{ shop.metafields.custom.free_shipping_threshold.value | default: 0 | json }};
 </script>
 
 {% if debug_mode == 'true' %}

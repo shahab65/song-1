@@ -6,6 +6,8 @@ declare global {
       cart?: ICart;
       checkoutButtonColor?: string | null;
       cartDrawerTitle?: string | null;
+      /** Minimum cart `total_price` (smallest currency unit) for free shipping; omit or 0 to hide. */
+      freeShippingThreshold?: number | null;
     };
   }
 }

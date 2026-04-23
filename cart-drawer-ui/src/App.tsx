@@ -13,8 +13,18 @@ function App() {
   const [isOpen, setIsOpen] = useState(false);
   const { cart, error, refetch, updateCartOptimistically } = useCart();
   const checkoutButtonColor = window.gami?.checkoutButtonColor ?? undefined;
-  const drawerTitle =
-    window.gami?.cartDrawerTitle?.trim() || "Cart";
+  const drawerTitle = window.gami?.cartDrawerTitle?.trim() || "Cart";
+  const rawThreshold = window.gami?.freeShippingThreshold;
+  const parsedThreshold =
+    typeof rawThreshold === "number"
+      ? rawThreshold
+      : typeof rawThreshold === "string"
+        ? parseInt(rawThreshold, 10)
+        : NaN;
+  const freeShippingThresholdMinor =
+    Number.isFinite(parsedThreshold) && parsedThreshold > 0
+      ? Math.floor(parsedThreshold)
+      : undefined;
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -47,7 +57,6 @@ function App() {
     onCartUpdated: handleCartUpdated,
     optimisticCartUpdate: handleOptimisticCartUpdate,
   });
-  console.log("v3");
   return (
     <CartDrawer
       isOpen={isOpen}
@@ -58,6 +67,7 @@ function App() {
       refetch={refetchCart}
       title={drawerTitle}
       checkoutButtonColor={checkoutButtonColor}
+      freeShippingThresholdMinor={freeShippingThresholdMinor}
     />
   );
 }

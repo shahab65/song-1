@@ -18,15 +18,24 @@ export const loader = async ({ request }) => {
           cartDrawerTitle: metafield(namespace: "custom", key: "cart_drawer_title") {
             value
           }
+          freeShippingThreshold: metafield(namespace: "custom", key: "free_shipping_threshold") {
+            value
+          }
         }
       }
     `
     );
     const { data } = await response.json();
+    const thresholdRaw = data.shop.freeShippingThreshold?.value;
+    const thresholdParsed =
+        typeof thresholdRaw === "string" ? parseInt(thresholdRaw, 10) : Number(thresholdRaw);
+    const freeShippingThreshold =
+        Number.isFinite(thresholdParsed) && thresholdParsed > 0 ? thresholdParsed : 0;
     return {
         shopId: data.shop.id,
         checkoutButtonColor: data.shop.checkoutButtonColor?.value || "#000000",
         cartDrawerTitle: data.shop.cartDrawerTitle?.value || "Cart",
+        freeShippingThreshold,
     };
 };
 
@@ -36,14 +45,21 @@ export const action = async ({ request }) => {
     const shopId = formData.get("shopId");
     const checkoutButtonColor = formData.get("checkoutButtonColor");
     const cartDrawerTitle = formData.get("cartDrawerTitle");
+    const freeShippingThresholdRaw = formData.get("freeShippingThreshold");
 
     if (
         typeof shopId !== "string" ||
         typeof checkoutButtonColor !== "string" ||
-        typeof cartDrawerTitle !== "string"
+        typeof cartDrawerTitle !== "string" ||
+        typeof freeShippingThresholdRaw !== "string"
     ) {
         return { ok: false };
     }
+
+    const freeShippingThresholdNum = Math.max(
+        0,
+        Math.floor(parseInt(freeShippingThresholdRaw, 10) || 0),
+    );
 
     const response = await admin.graphql(
         `#graphql
@@ -73,6 +89,13 @@ export const action = async ({ request }) => {
                         type: "single_line_text_field",
                         value: cartDrawerTitle.trim() || "Cart",
                     },
+                    {
+                        ownerId: shopId,
+                        namespace: "custom",
+                        key: "free_shipping_threshold",
+                        type: "number_integer",
+                        value: String(freeShippingThresholdNum),
+                    },
                 ],
             },
         }
@@ -84,6 +107,7 @@ export const action = async ({ request }) => {
         ok: !hasErrors,
         checkoutButtonColor,
         cartDrawerTitle: savedTitle,
+        freeShippingThreshold: freeShippingThresholdNum,
     };
 };
 
@@ -170,7 +194,8 @@ function hexToHsbColor(hex) {
 }
 
 export default function Customize() {
-    const { shopId, checkoutButtonColor, cartDrawerTitle } = useLoaderData();
+    const { shopId, checkoutButtonColor, cartDrawerTitle, freeShippingThreshold: initialFreeShippingThreshold } =
+        useLoaderData();
     const fetcher = useFetcher();
     const shopify = useAppBridge();
     const initialHex = normalizeHex(checkoutButtonColor) || "#000000";
@@ -182,6 +207,12 @@ export default function Customize() {
     const [savedHex, setSavedHex] = useState(initialHex);
     const [color, setColor] = useState(() => hexToHsbColor(initialHex));
     const [hexInput, setHexInput] = useState(initialHex.replace("#", ""));
+    const [freeShippingThreshold, setFreeShippingThreshold] = useState(
+        String(initialFreeShippingThreshold || 0),
+    );
+    const [savedFreeShippingThreshold, setSavedFreeShippingThreshold] = useState(
+        String(initialFreeShippingThreshold || 0),
+    );
 
     const handleColorPickerChange = useCallback((newColor) => {
         setColor(newColor);
@@ -203,8 +234,11 @@ export default function Customize() {
 
     const currentHex = hsbToHex(color).toLowerCase();
     const normalizedTitle = title.trim() || "Cart";
+    const normalizedThresholdStr = String(Math.max(0, Math.floor(parseInt(freeShippingThreshold, 10) || 0)));
     const hasChanges =
-        currentHex !== savedHex || normalizedTitle !== savedTitle;
+        currentHex !== savedHex ||
+        normalizedTitle !== savedTitle ||
+        normalizedThresholdStr !== savedFreeShippingThreshold;
 
     const handleSave = useCallback(() => {
         fetcher.submit(
@@ -212,24 +246,29 @@ export default function Customize() {
                 shopId,
                 checkoutButtonColor: currentHex,
                 cartDrawerTitle: normalizedTitle,
+                freeShippingThreshold: normalizedThresholdStr,
             },
             { method: "post" }
         );
-    }, [fetcher, shopId, currentHex, normalizedTitle]);
+    }, [fetcher, shopId, currentHex, normalizedTitle, normalizedThresholdStr]);
 
     const handleDiscard = useCallback(() => {
         const resetColor = hexToHsbColor(savedHex);
         setColor(resetColor);
         setHexInput(savedHex.replace("#", ""));
         setTitle(savedTitle);
+        setFreeShippingThreshold(savedFreeShippingThreshold);
         shopify.saveBar.hide("customize-save-bar");
-    }, [savedHex, savedTitle, shopify]);
+    }, [savedHex, savedTitle, savedFreeShippingThreshold, shopify]);
 
     useEffect(() => {
         if (fetcher.state === "idle" && fetcher.data?.ok) {
             setSavedHex(fetcher.data.checkoutButtonColor.toLowerCase());
             setSavedTitle(fetcher.data.cartDrawerTitle);
             setTitle(fetcher.data.cartDrawerTitle);
+            const nextThreshold = String(fetcher.data.freeShippingThreshold ?? 0);
+            setSavedFreeShippingThreshold(nextThreshold);
+            setFreeShippingThreshold(nextThreshold);
             shopify.toast.show("Cart drawer settings saved");
         }
     }, [fetcher.state, fetcher.data, shopify]);
@@ -289,6 +328,18 @@ export default function Customize() {
                             value={title}
                             onChange={setTitle}
                             autoComplete="off"
+                        />
+                    </Card>
+                    <Card>
+                        <TextField
+                            label="Free shipping minimum (cart subtotal)"
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={freeShippingThreshold}
+                            onChange={setFreeShippingThreshold}
+                            autoComplete="off"
+                            helpText="Same unit as Shopify cart totals: smallest currency amount (example: 5000 = $50.00 in USD). Use 0 to hide the progress bar on the storefront."
                         />
                     </Card>
                     <Card>
@@ -354,6 +405,11 @@ export default function Customize() {
                         showOverlay={false}
                         preview
                         checkoutButtonColor={hsbToHex(color)}
+                        freeShippingThresholdMinor={
+                            parseInt(normalizedThresholdStr, 10) > 0
+                                ? parseInt(normalizedThresholdStr, 10)
+                                : undefined
+                        }
                     />
                 </Layout.Section>
             </Layout>

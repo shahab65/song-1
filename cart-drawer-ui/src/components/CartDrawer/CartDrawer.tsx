@@ -5,6 +5,7 @@ import type { ICart } from '../../types/ICart';
 import { Product } from '../Product/Product';
 import { RecommendedProductsCarousel } from '../RecommendedProduct/RecommendedProductsCarousel';
 import { getRecommendedProducts, type IRecommendedProduct } from '../../utils/getRecommendedProduct';
+import { FreeShippingProgress } from '../FreeShippingProgress/FreeShippingProgress';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -19,9 +20,11 @@ interface CartDrawerProps {
   showOverlay?: boolean;
   preview?: boolean;
   checkoutButtonColor?: string;
+  /** Minimum cart total (smallest currency unit) to show free-shipping progress; omit to hide. */
+  freeShippingThresholdMinor?: number;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor, freeShippingThresholdMinor }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
@@ -119,6 +122,15 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
             </svg>
           </button>
         </div>
+        {cart &&
+          typeof freeShippingThresholdMinor === 'number' &&
+          freeShippingThresholdMinor > 0 && (
+            <FreeShippingProgress
+              currentTotalMinor={cart.total_price}
+              thresholdMinor={freeShippingThresholdMinor}
+              currency={cart.currency}
+            />
+          )}
         <div className={styles.content}>
           {error && <div className={styles.error}>Error: {error.message}</div>}
           {cart ? (
