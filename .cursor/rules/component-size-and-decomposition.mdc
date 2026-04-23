@@ -1,0 +1,23 @@
+---
+description: Split large UI components; keep files focused and readable
+alwaysApply: true
+---
+
+# Component size and decomposition
+
+## When to split
+
+- If a **single component file** (including its JSX tree, hooks, and local helpers) grows past **~150 lines**, **extract** coherent pieces into smaller components or hooks.
+- Prefer **one clear responsibility** per file: layout shell vs. form body vs. list row vs. modal footer, etc.
+
+## How to split
+
+- **Colocate** new pieces next to the parent (e.g. `FeatureName/SubPart.tsx`, `FeatureName/useFeatureName.ts`) unless the piece is reused across features—then move to a shared folder.
+- **Name** extracted components by what they render or do (`ShippingAddressForm`, `ColorPickerRow`), not by size (`Part2`).
+- Move **reused stateful logic** into a **custom hook** in the same folder when it unclutters the main component.
+- **Do not** split purely for line count into dozens of one-liner files; aim for **readable, testable** units.
+
+## After splitting
+
+- Keep **public props** small and explicit; avoid passing entire parent state down unless necessary.
+- Preserve **existing behavior**; splitting is a refactor, not a feature change, unless the task says otherwise.

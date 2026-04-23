@@ -4,10 +4,18 @@ import { useLoaderData, useFetcher } from "@remix-run/react";
 import { TitleBar, SaveBar, useAppBridge } from "@shopify/app-bridge-react";
 import { authenticate } from "../shopify.server";
 import { CartDrawer } from "../../cart-drawer-ui/src/components/CartDrawer/CartDrawer";
-
-const DEFAULT_FS_TRACK = "#d4d4d4";
-const DEFAULT_FS_FILL = "#1a1a1a";
-const DEFAULT_FS_UNLOCKED = "#2e7d32";
+import { normalizeHex } from "../utils/hexColor";
+import {
+    DEFAULT_FS_TRACK,
+    DEFAULT_FS_FILL,
+    DEFAULT_FS_UNLOCKED,
+} from "../lib/freeShippingCustomizeDefaults";
+import {
+    CustomizeFreeShippingSection,
+    baselineFromLoader,
+    baselineFromActionResult,
+    freeShippingSectionDirty,
+} from "../components/customize/CustomizeFreeShippingSection";
 
 export const loader = async ({ request }) => {
     const { admin } = await authenticate.admin(request);
@@ -251,33 +259,13 @@ function parseGid(gid) {
     return Number(gid.split("/").pop());
 }
 
-function normalizeHex(value) {
-    if (typeof value !== "string") return null;
-    const raw = value.replace("#", "").trim();
-    if (/^[0-9a-fA-F]{3}$/.test(raw)) {
-        return `#${raw[0]}${raw[0]}${raw[1]}${raw[1]}${raw[2]}${raw[2]}`.toLowerCase();
-    }
-    if (/^[0-9a-fA-F]{6}$/.test(raw)) {
-        return `#${raw}`.toLowerCase();
-    }
-    return null;
-}
-
 function hexToHsbColor(hex) {
     return rgbToHsb(hexToRgb(hex));
 }
 
 export default function Customize() {
-    const {
-        shopId,
-        checkoutButtonColor,
-        cartDrawerTitle,
-        freeShippingThreshold: initialFreeShippingThreshold,
-        freeShippingCelebrationEnabled: initialFreeShippingCelebrationEnabled,
-        freeShippingProgressTrackColor: initialFsTrackHex,
-        freeShippingProgressFillColor: initialFsFillHex,
-        freeShippingProgressUnlockedColor: initialFsUnlockedHex,
-    } = useLoaderData();
+    const loaderData = useLoaderData();
+    const { shopId, checkoutButtonColor, cartDrawerTitle } = loaderData;
     const fetcher = useFetcher();
     const shopify = useAppBridge();
     const initialHex = normalizeHex(checkoutButtonColor) || "#000000";
@@ -289,34 +277,15 @@ export default function Customize() {
     const [savedHex, setSavedHex] = useState(initialHex);
     const [color, setColor] = useState(() => hexToHsbColor(initialHex));
     const [hexInput, setHexInput] = useState(initialHex.replace("#", ""));
-    // Merchant-facing value is in major currency units; stored metafield is minor.
-    const initialThresholdMajor = initialFreeShippingThreshold
-        ? String(initialFreeShippingThreshold / 100)
-        : "0";
-    const [freeShippingThreshold, setFreeShippingThreshold] = useState(
-        initialThresholdMajor,
-    );
-    const [savedFreeShippingThreshold, setSavedFreeShippingThreshold] = useState(
-        initialThresholdMajor,
-    );
-    const [freeShippingCelebrationEnabled, setFreeShippingCelebrationEnabled] = useState(
-        Boolean(initialFreeShippingCelebrationEnabled),
-    );
-    const [savedFreeShippingCelebrationEnabled, setSavedFreeShippingCelebrationEnabled] = useState(
-        Boolean(initialFreeShippingCelebrationEnabled),
-    );
 
-    const [fsTrackColor, setFsTrackColor] = useState(() => hexToHsbColor(initialFsTrackHex));
-    const [fsTrackHexInput, setFsTrackHexInput] = useState(initialFsTrackHex.replace("#", ""));
-    const [savedFsTrackHex, setSavedFsTrackHex] = useState(initialFsTrackHex.toLowerCase());
+    const [fsBaseline, setFsBaseline] = useState(() => baselineFromLoader(loaderData));
+    const [fsDraft, setFsDraft] = useState(() => baselineFromLoader(loaderData));
+    const [fsResetToken, setFsResetToken] = useState(0);
+    const [freeShippingExpanded, setFreeShippingExpanded] = useState(false);
 
-    const [fsFillColor, setFsFillColor] = useState(() => hexToHsbColor(initialFsFillHex));
-    const [fsFillHexInput, setFsFillHexInput] = useState(initialFsFillHex.replace("#", ""));
-    const [savedFsFillHex, setSavedFsFillHex] = useState(initialFsFillHex.toLowerCase());
-
-    const [fsUnlockedColor, setFsUnlockedColor] = useState(() => hexToHsbColor(initialFsUnlockedHex));
-    const [fsUnlockedHexInput, setFsUnlockedHexInput] = useState(initialFsUnlockedHex.replace("#", ""));
-    const [savedFsUnlockedHex, setSavedFsUnlockedHex] = useState(initialFsUnlockedHex.toLowerCase());
+    const handleFsDraftChange = useCallback((draft) => {
+        setFsDraft(draft);
+    }, []);
 
     const handleColorPickerChange = useCallback((newColor) => {
         setColor(newColor);
@@ -336,75 +305,12 @@ export default function Customize() {
         }
     }, []);
 
-    const handleFsTrackPickerChange = useCallback((newColor) => {
-        setFsTrackColor(newColor);
-        setFsTrackHexInput(hsbToHex(newColor).replace("#", ""));
-    }, []);
-    const handleFsTrackHexChange = useCallback((value) => {
-        const raw = value.replace("#", "");
-        setFsTrackHexInput(raw);
-        let expanded = raw;
-        if (/^[0-9a-fA-F]{3}$/.test(raw)) {
-            expanded = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
-        }
-        if (/^[0-9a-fA-F]{6}$/.test(expanded)) {
-            const rgb = hexToRgb(`#${expanded}`);
-            setFsTrackColor(rgbToHsb(rgb));
-        }
-    }, []);
-
-    const handleFsFillPickerChange = useCallback((newColor) => {
-        setFsFillColor(newColor);
-        setFsFillHexInput(hsbToHex(newColor).replace("#", ""));
-    }, []);
-    const handleFsFillHexChange = useCallback((value) => {
-        const raw = value.replace("#", "");
-        setFsFillHexInput(raw);
-        let expanded = raw;
-        if (/^[0-9a-fA-F]{3}$/.test(raw)) {
-            expanded = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
-        }
-        if (/^[0-9a-fA-F]{6}$/.test(expanded)) {
-            const rgb = hexToRgb(`#${expanded}`);
-            setFsFillColor(rgbToHsb(rgb));
-        }
-    }, []);
-
-    const handleFsUnlockedPickerChange = useCallback((newColor) => {
-        setFsUnlockedColor(newColor);
-        setFsUnlockedHexInput(hsbToHex(newColor).replace("#", ""));
-    }, []);
-    const handleFsUnlockedHexChange = useCallback((value) => {
-        const raw = value.replace("#", "");
-        setFsUnlockedHexInput(raw);
-        let expanded = raw;
-        if (/^[0-9a-fA-F]{3}$/.test(raw)) {
-            expanded = raw[0] + raw[0] + raw[1] + raw[1] + raw[2] + raw[2];
-        }
-        if (/^[0-9a-fA-F]{6}$/.test(expanded)) {
-            const rgb = hexToRgb(`#${expanded}`);
-            setFsUnlockedColor(rgbToHsb(rgb));
-        }
-    }, []);
-
     const currentHex = hsbToHex(color).toLowerCase();
     const normalizedTitle = title.trim() || "Cart";
-    const normalizedThresholdMajor = (() => {
-        const n = parseFloat(String(freeShippingThreshold).replace(/,/g, ""));
-        return Number.isFinite(n) && n > 0 ? String(n) : "0";
-    })();
-    const normalizedThresholdStr = normalizedThresholdMajor;
-    const fsTrackCurrentHex = hsbToHex(fsTrackColor).toLowerCase();
-    const fsFillCurrentHex = hsbToHex(fsFillColor).toLowerCase();
-    const fsUnlockedCurrentHex = hsbToHex(fsUnlockedColor).toLowerCase();
     const hasChanges =
         currentHex !== savedHex ||
         normalizedTitle !== savedTitle ||
-        normalizedThresholdStr !== savedFreeShippingThreshold ||
-        freeShippingCelebrationEnabled !== savedFreeShippingCelebrationEnabled ||
-        fsTrackCurrentHex !== savedFsTrackHex ||
-        fsFillCurrentHex !== savedFsFillHex ||
-        fsUnlockedCurrentHex !== savedFsUnlockedHex;
+        freeShippingSectionDirty(fsDraft, fsBaseline);
 
     const handleSave = useCallback(() => {
         fetcher.submit(
@@ -412,77 +318,33 @@ export default function Customize() {
                 shopId,
                 checkoutButtonColor: currentHex,
                 cartDrawerTitle: normalizedTitle,
-                freeShippingThreshold: normalizedThresholdStr,
-                freeShippingCelebrationEnabled: freeShippingCelebrationEnabled ? "true" : "false",
-                freeShippingProgressTrackColor: fsTrackCurrentHex,
-                freeShippingProgressFillColor: fsFillCurrentHex,
-                freeShippingProgressUnlockedColor: fsUnlockedCurrentHex,
+                freeShippingThreshold: fsDraft.normalizedThresholdMajor,
+                freeShippingCelebrationEnabled: fsDraft.celebrationEnabled ? "true" : "false",
+                freeShippingProgressTrackColor: fsDraft.trackHex,
+                freeShippingProgressFillColor: fsDraft.fillHex,
+                freeShippingProgressUnlockedColor: fsDraft.unlockedHex,
             },
             { method: "post" }
         );
-    }, [
-        fetcher,
-        shopId,
-        currentHex,
-        normalizedTitle,
-        normalizedThresholdStr,
-        freeShippingCelebrationEnabled,
-        fsTrackCurrentHex,
-        fsFillCurrentHex,
-        fsUnlockedCurrentHex,
-    ]);
+    }, [fetcher, shopId, currentHex, normalizedTitle, fsDraft]);
 
     const handleDiscard = useCallback(() => {
         const resetColor = hexToHsbColor(savedHex);
         setColor(resetColor);
         setHexInput(savedHex.replace("#", ""));
         setTitle(savedTitle);
-        setFreeShippingThreshold(savedFreeShippingThreshold);
-        setFreeShippingCelebrationEnabled(savedFreeShippingCelebrationEnabled);
-        setFsTrackColor(hexToHsbColor(savedFsTrackHex));
-        setFsTrackHexInput(savedFsTrackHex.replace("#", ""));
-        setFsFillColor(hexToHsbColor(savedFsFillHex));
-        setFsFillHexInput(savedFsFillHex.replace("#", ""));
-        setFsUnlockedColor(hexToHsbColor(savedFsUnlockedHex));
-        setFsUnlockedHexInput(savedFsUnlockedHex.replace("#", ""));
+        setFsResetToken((t) => t + 1);
         shopify.saveBar.hide("customize-save-bar");
-    }, [
-        savedHex,
-        savedTitle,
-        savedFreeShippingThreshold,
-        savedFreeShippingCelebrationEnabled,
-        savedFsTrackHex,
-        savedFsFillHex,
-        savedFsUnlockedHex,
-        shopify,
-    ]);
+    }, [savedHex, savedTitle, shopify]);
 
     useEffect(() => {
         if (fetcher.state === "idle" && fetcher.data?.ok) {
             setSavedHex(fetcher.data.checkoutButtonColor.toLowerCase());
             setSavedTitle(fetcher.data.cartDrawerTitle);
             setTitle(fetcher.data.cartDrawerTitle);
-            const nextThresholdMinor = Number(fetcher.data.freeShippingThreshold ?? 0);
-            const nextThresholdMajor = nextThresholdMinor > 0
-                ? String(nextThresholdMinor / 100)
-                : "0";
-            setSavedFreeShippingThreshold(nextThresholdMajor);
-            setFreeShippingThreshold(nextThresholdMajor);
-            const nextCeleb = Boolean(fetcher.data.freeShippingCelebrationEnabled);
-            setSavedFreeShippingCelebrationEnabled(nextCeleb);
-            setFreeShippingCelebrationEnabled(nextCeleb);
-            const nt = String(fetcher.data.freeShippingProgressTrackColor ?? "").toLowerCase();
-            const nf = String(fetcher.data.freeShippingProgressFillColor ?? "").toLowerCase();
-            const nu = String(fetcher.data.freeShippingProgressUnlockedColor ?? "").toLowerCase();
-            setSavedFsTrackHex(nt);
-            setFsTrackColor(hexToHsbColor(nt));
-            setFsTrackHexInput(nt.replace("#", ""));
-            setSavedFsFillHex(nf);
-            setFsFillColor(hexToHsbColor(nf));
-            setFsFillHexInput(nf.replace("#", ""));
-            setSavedFsUnlockedHex(nu);
-            setFsUnlockedColor(hexToHsbColor(nu));
-            setFsUnlockedHexInput(nu.replace("#", ""));
+            const nextFs = baselineFromActionResult(fetcher.data);
+            setFsBaseline(nextFs);
+            setFsDraft(nextFs);
             shopify.toast.show("Cart drawer settings saved");
         }
     }, [fetcher.state, fetcher.data, shopify]);
@@ -545,129 +407,44 @@ export default function Customize() {
                         />
                     </Card>
                     <Card>
-                        <TextField
-                            label="Free shipping minimum (cart subtotal)"
-                            type="number"
-                            min={0}
-                            step="0.01"
-                            value={freeShippingThreshold}
-                            onChange={setFreeShippingThreshold}
-                            autoComplete="off"
-                            helpText="In your store currency (e.g. 50 = £50.00). Use 0 to hide the progress bar on the storefront."
-                        />
-                    </Card>
-                    <Card>
-                        <BlockStack gap="500">
-                            <Text as="h2" variant="headingSm">Free shipping progress bar</Text>
-                            <Text as="p" variant="bodySm" tone="subdued">
-                                Track is the unfilled portion; fill shows progress toward the minimum; unlocked replaces both once the cart qualifies.
-                            </Text>
-                            <BlockStack gap="300">
-                                <Text as="span" variant="bodyMd" fontWeight="semibold">Track (empty portion)</Text>
-                                <InlineStack gap="400" blockAlign="center">
-                                    <ColorPicker onChange={handleFsTrackPickerChange} color={fsTrackColor} />
-                                    <BlockStack gap="200">
-                                        <div
-                                            style={{
-                                                width: 48,
-                                                height: 48,
-                                                borderRadius: 8,
-                                                backgroundColor: hsbToHex(fsTrackColor),
-                                                border: "1px solid #e5e5e5",
-                                            }}
-                                        />
-                                        <TextField
-                                            label="Hex"
-                                            labelHidden
-                                            value={fsTrackHexInput}
-                                            onChange={handleFsTrackHexChange}
-                                            autoComplete="off"
-                                            prefix="#"
-                                            maxLength={7}
-                                        />
-                                    </BlockStack>
-                                </InlineStack>
-                            </BlockStack>
-                            <BlockStack gap="300">
-                                <Text as="span" variant="bodyMd" fontWeight="semibold">Fill (in progress)</Text>
-                                <InlineStack gap="400" blockAlign="center">
-                                    <ColorPicker onChange={handleFsFillPickerChange} color={fsFillColor} />
-                                    <BlockStack gap="200">
-                                        <div
-                                            style={{
-                                                width: 48,
-                                                height: 48,
-                                                borderRadius: 8,
-                                                backgroundColor: hsbToHex(fsFillColor),
-                                                border: "1px solid #e5e5e5",
-                                            }}
-                                        />
-                                        <TextField
-                                            label="Hex"
-                                            labelHidden
-                                            value={fsFillHexInput}
-                                            onChange={handleFsFillHexChange}
-                                            autoComplete="off"
-                                            prefix="#"
-                                            maxLength={7}
-                                        />
-                                    </BlockStack>
-                                </InlineStack>
-                            </BlockStack>
-                            <BlockStack gap="300">
-                                <Text as="span" variant="bodyMd" fontWeight="semibold">Unlocked (qualified)</Text>
-                                <InlineStack gap="400" blockAlign="center">
-                                    <ColorPicker onChange={handleFsUnlockedPickerChange} color={fsUnlockedColor} />
-                                    <BlockStack gap="200">
-                                        <div
-                                            style={{
-                                                width: 48,
-                                                height: 48,
-                                                borderRadius: 8,
-                                                backgroundColor: hsbToHex(fsUnlockedColor),
-                                                border: "1px solid #e5e5e5",
-                                            }}
-                                        />
-                                        <TextField
-                                            label="Hex"
-                                            labelHidden
-                                            value={fsUnlockedHexInput}
-                                            onChange={handleFsUnlockedHexChange}
-                                            autoComplete="off"
-                                            prefix="#"
-                                            maxLength={7}
-                                        />
-                                    </BlockStack>
-                                </InlineStack>
-                            </BlockStack>
-                        </BlockStack>
-                    </Card>
-                    <Card>
-                        <BlockStack gap="300">
-                            <InlineStack align="space-between" blockAlign="center" gap="400" wrap={false}>
-                                <BlockStack gap="100">
-                                    <Text as="span" variant="bodyMd" fontWeight="semibold">
-                                        Free shipping celebration
+                        <BlockStack gap="400">
+                            <button
+                                type="button"
+                                onClick={() => setFreeShippingExpanded((open) => !open)}
+                                aria-expanded={freeShippingExpanded}
+                                aria-controls="customize-free-shipping-panel"
+                                id="customize-free-shipping-toggle"
+                                style={{
+                                    display: "block",
+                                    width: "100%",
+                                    padding: 0,
+                                    margin: 0,
+                                    border: "none",
+                                    background: "none",
+                                    cursor: "pointer",
+                                    font: "inherit",
+                                    color: "inherit",
+                                    textAlign: "left",
+                                }}
+                            >
+                                <InlineStack align="space-between" blockAlign="center" wrap={false}>
+                                    <Text as="span" variant="headingSm">
+                                        Free shipping
                                     </Text>
                                     <Text as="span" variant="bodySm" tone="subdued">
-                                        When on, shoppers see the animated celebration when their cart qualifies for free shipping. Storefront reads this from the theme after a full page load (or your fbDebug + localhost dev flow).
+                                        {freeShippingExpanded ? "Hide" : "Show"}
                                     </Text>
-                                </BlockStack>
-                                <Button
-                                    pressed={freeShippingCelebrationEnabled}
-                                    variant={freeShippingCelebrationEnabled ? "primary" : "secondary"}
-                                    onClick={() =>
-                                        setFreeShippingCelebrationEnabled((v) => !v)
-                                    }
-                                    accessibilityLabel={
-                                        freeShippingCelebrationEnabled
-                                            ? "Turn off free shipping celebration"
-                                            : "Turn on free shipping celebration"
-                                    }
-                                >
-                                    {freeShippingCelebrationEnabled ? "On" : "Off"}
-                                </Button>
-                            </InlineStack>
+                                </InlineStack>
+                            </button>
+                            {freeShippingExpanded ? (
+                                <div id="customize-free-shipping-panel" role="region" aria-labelledby="customize-free-shipping-toggle">
+                                    <CustomizeFreeShippingSection
+                                        baseline={fsBaseline}
+                                        resetToken={fsResetToken}
+                                        onDraftChange={handleFsDraftChange}
+                                    />
+                                </div>
+                            ) : null}
                         </BlockStack>
                     </Card>
                     <Card>
@@ -734,15 +511,15 @@ export default function Customize() {
                         preview
                         checkoutButtonColor={hsbToHex(color)}
                         freeShippingThresholdMinor={(() => {
-                            const major = parseFloat(String(freeShippingThreshold).replace(/,/g, ""));
+                            const major = parseFloat(fsDraft.normalizedThresholdMajor);
                             return Number.isFinite(major) && major > 0
                                 ? Math.round(major * 100)
                                 : undefined;
                         })()}
-                        freeShippingCelebrationEnabled={freeShippingCelebrationEnabled}
-                        freeShippingProgressTrackColor={fsTrackCurrentHex}
-                        freeShippingProgressFillColor={fsFillCurrentHex}
-                        freeShippingProgressUnlockedColor={fsUnlockedCurrentHex}
+                        freeShippingCelebrationEnabled={fsDraft.celebrationEnabled}
+                        freeShippingProgressTrackColor={fsDraft.trackHex}
+                        freeShippingProgressFillColor={fsDraft.fillHex}
+                        freeShippingProgressUnlockedColor={fsDraft.unlockedHex}
                     />
                 </Layout.Section>
             </Layout>
