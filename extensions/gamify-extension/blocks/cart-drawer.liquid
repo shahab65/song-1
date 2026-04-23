@@ -29,6 +29,8 @@
   window.gami.checkoutButtonColor = {{ shop.metafields.custom.checkout_button_color.value | json }};
   window.gami.cartDrawerTitle = {{ shop.metafields.custom.cart_drawer_title.value | json }};
   window.gami.freeShippingThreshold = {{ shop.metafields.custom.free_shipping_threshold.value | default: 0 | json }};
+  {% assign celeb = shop.metafields.custom.free_shipping_celebration_enabled %}
+  window.gami.freeShippingCelebrationEnabled = {% if celeb == blank %}true{% else %}{{ celeb.value | json }}{% endif %};
 </script>
 
 {% if debug_mode == 'true' %}

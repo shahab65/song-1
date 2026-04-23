@@ -22,9 +22,11 @@ interface CartDrawerProps {
   checkoutButtonColor?: string;
   /** Minimum cart total (smallest currency unit) to show free-shipping progress; omit to hide. */
   freeShippingThresholdMinor?: number;
+  /** Merchant toggle: show emoji celebration when free shipping unlocks. */
+  freeShippingCelebrationEnabled?: boolean;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor, freeShippingThresholdMinor }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor, freeShippingThresholdMinor, freeShippingCelebrationEnabled = true }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
@@ -129,6 +131,7 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
               currentTotalMinor={cart.total_price}
               thresholdMinor={freeShippingThresholdMinor}
               currency={cart.currency}
+              celebrationEnabled={freeShippingCelebrationEnabled}
             />
           )}
         <div className={styles.content}>

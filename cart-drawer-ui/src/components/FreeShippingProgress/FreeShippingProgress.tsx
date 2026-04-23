@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./FreeShippingProgress.module.css";
 import { ShippingUnlockedCelebration } from "./ShippingUnlockedCelebration";
 
@@ -8,6 +8,8 @@ export interface FreeShippingProgressProps {
   /** Minimum cart total in the same unit; omit or ≤0 to hide. */
   thresholdMinor: number;
   currency: string;
+  /** When false, do not show the viewport celebration on unlock. */
+  celebrationEnabled?: boolean;
 }
 
 function formatMoney(minor: number, currency: string) {
@@ -21,6 +23,7 @@ export function FreeShippingProgress({
   currentTotalMinor,
   thresholdMinor,
   currency,
+  celebrationEnabled = true,
 }: FreeShippingProgressProps) {
   const thresholdOk =
     Number.isFinite(thresholdMinor) && thresholdMinor > 0;
@@ -31,14 +34,29 @@ export function FreeShippingProgress({
     thresholdOk && currentTotalMinor >= thresholdMinor,
   );
 
+  const closeCelebration = useCallback(() => {
+    setShowViewportCelebration(false);
+  }, []);
+
   useEffect(() => {
-    if (!thresholdOk) return;
+    if (!thresholdOk || !celebrationEnabled) return;
     const now = currentTotalMinor >= thresholdMinor;
     if (now && !wasUnlockedRef.current) {
       setShowViewportCelebration(true);
     }
     wasUnlockedRef.current = now;
-  }, [currentTotalMinor, thresholdMinor, thresholdOk]);
+  }, [
+    celebrationEnabled,
+    currentTotalMinor,
+    thresholdMinor,
+    thresholdOk,
+  ]);
+
+  useEffect(() => {
+    if (!celebrationEnabled) {
+      setShowViewportCelebration(false);
+    }
+  }, [celebrationEnabled]);
 
   if (!thresholdOk) {
     return null;
@@ -52,10 +70,12 @@ export function FreeShippingProgress({
 
   return (
     <div className={styles.wrap} role="status" aria-live="polite">
-      <ShippingUnlockedCelebration
-        open={showViewportCelebration}
-        onClose={() => setShowViewportCelebration(false)}
-      />
+      {celebrationEnabled && (
+        <ShippingUnlockedCelebration
+          open={showViewportCelebration}
+          onClose={closeCelebration}
+        />
+      )}
       <p className={styles.message}>
         {unlocked
           ? "You've qualified for free shipping!"

@@ -1,9 +1,11 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useCartIconClick } from "./hooks/useCartIconClick";
 import { useAddToCart } from "./hooks/useAddToCart";
 import { useCart } from "./hooks/useCart";
 import { CartDrawer } from "./components/CartDrawer/CartDrawer";
 import type { ICartItem } from "./types/ICart";
+import { fetchFreeShippingCelebrationEnabled } from "./utils/fetchFreeShippingCelebrationSetting";
+import { parseGamiCelebrationFlag } from "./utils/parseGamiCelebrationFlag";
 
 // Change this to switch animation types:
 // 'slide-right' | 'slide-left'
@@ -25,6 +27,49 @@ function App() {
     Number.isFinite(parsedThreshold) && parsedThreshold > 0
       ? Math.floor(parsedThreshold)
       : undefined;
+
+  const [freeShippingCelebrationEnabled, setFreeShippingCelebrationEnabled] =
+    useState(() =>
+      parseGamiCelebrationFlag(window.gami?.freeShippingCelebrationEnabled),
+    );
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchFreeShippingCelebrationEnabled().then((v) => {
+      if (!cancelled && v !== null) setFreeShippingCelebrationEnabled(v);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const sync = () => {
+      fetchFreeShippingCelebrationEnabled().then((v) => {
+        if (v !== null) setFreeShippingCelebrationEnabled(v);
+      });
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") sync();
+    };
+    window.addEventListener("focus", sync);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", sync);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cart == null) return;
+    let cancelled = false;
+    fetchFreeShippingCelebrationEnabled().then((v) => {
+      if (!cancelled && v !== null) setFreeShippingCelebrationEnabled(v);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cart]);
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -68,6 +113,7 @@ function App() {
       title={drawerTitle}
       checkoutButtonColor={checkoutButtonColor}
       freeShippingThresholdMinor={freeShippingThresholdMinor}
+      freeShippingCelebrationEnabled={freeShippingCelebrationEnabled}
     />
   );
 }

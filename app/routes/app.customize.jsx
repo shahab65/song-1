@@ -21,6 +21,9 @@ export const loader = async ({ request }) => {
           freeShippingThreshold: metafield(namespace: "custom", key: "free_shipping_threshold") {
             value
           }
+          freeShippingCelebration: metafield(namespace: "custom", key: "free_shipping_celebration_enabled") {
+            value
+          }
         }
       }
     `
@@ -31,11 +34,15 @@ export const loader = async ({ request }) => {
         typeof thresholdRaw === "string" ? parseInt(thresholdRaw, 10) : Number(thresholdRaw);
     const freeShippingThreshold =
         Number.isFinite(thresholdParsed) && thresholdParsed > 0 ? thresholdParsed : 0;
+    const celebRaw = data.shop.freeShippingCelebration?.value;
+    const freeShippingCelebrationEnabled =
+        celebRaw === "false" || celebRaw === false ? false : true;
     return {
         shopId: data.shop.id,
         checkoutButtonColor: data.shop.checkoutButtonColor?.value || "#000000",
         cartDrawerTitle: data.shop.cartDrawerTitle?.value || "Cart",
         freeShippingThreshold,
+        freeShippingCelebrationEnabled,
     };
 };
 
@@ -46,12 +53,14 @@ export const action = async ({ request }) => {
     const checkoutButtonColor = formData.get("checkoutButtonColor");
     const cartDrawerTitle = formData.get("cartDrawerTitle");
     const freeShippingThresholdRaw = formData.get("freeShippingThreshold");
+    const freeShippingCelebrationRaw = formData.get("freeShippingCelebrationEnabled");
 
     if (
         typeof shopId !== "string" ||
         typeof checkoutButtonColor !== "string" ||
         typeof cartDrawerTitle !== "string" ||
-        typeof freeShippingThresholdRaw !== "string"
+        typeof freeShippingThresholdRaw !== "string" ||
+        typeof freeShippingCelebrationRaw !== "string"
     ) {
         return { ok: false };
     }
@@ -60,6 +69,7 @@ export const action = async ({ request }) => {
         0,
         Math.floor(parseInt(freeShippingThresholdRaw, 10) || 0),
     );
+    const freeShippingCelebrationEnabled = freeShippingCelebrationRaw === "true";
 
     const response = await admin.graphql(
         `#graphql
@@ -96,6 +106,13 @@ export const action = async ({ request }) => {
                         type: "number_integer",
                         value: String(freeShippingThresholdNum),
                     },
+                    {
+                        ownerId: shopId,
+                        namespace: "custom",
+                        key: "free_shipping_celebration_enabled",
+                        type: "boolean",
+                        value: freeShippingCelebrationEnabled ? "true" : "false",
+                    },
                 ],
             },
         }
@@ -108,6 +125,7 @@ export const action = async ({ request }) => {
         checkoutButtonColor,
         cartDrawerTitle: savedTitle,
         freeShippingThreshold: freeShippingThresholdNum,
+        freeShippingCelebrationEnabled,
     };
 };
 
@@ -194,8 +212,13 @@ function hexToHsbColor(hex) {
 }
 
 export default function Customize() {
-    const { shopId, checkoutButtonColor, cartDrawerTitle, freeShippingThreshold: initialFreeShippingThreshold } =
-        useLoaderData();
+    const {
+        shopId,
+        checkoutButtonColor,
+        cartDrawerTitle,
+        freeShippingThreshold: initialFreeShippingThreshold,
+        freeShippingCelebrationEnabled: initialFreeShippingCelebrationEnabled,
+    } = useLoaderData();
     const fetcher = useFetcher();
     const shopify = useAppBridge();
     const initialHex = normalizeHex(checkoutButtonColor) || "#000000";
@@ -212,6 +235,12 @@ export default function Customize() {
     );
     const [savedFreeShippingThreshold, setSavedFreeShippingThreshold] = useState(
         String(initialFreeShippingThreshold || 0),
+    );
+    const [freeShippingCelebrationEnabled, setFreeShippingCelebrationEnabled] = useState(
+        Boolean(initialFreeShippingCelebrationEnabled),
+    );
+    const [savedFreeShippingCelebrationEnabled, setSavedFreeShippingCelebrationEnabled] = useState(
+        Boolean(initialFreeShippingCelebrationEnabled),
     );
 
     const handleColorPickerChange = useCallback((newColor) => {
@@ -238,7 +267,8 @@ export default function Customize() {
     const hasChanges =
         currentHex !== savedHex ||
         normalizedTitle !== savedTitle ||
-        normalizedThresholdStr !== savedFreeShippingThreshold;
+        normalizedThresholdStr !== savedFreeShippingThreshold ||
+        freeShippingCelebrationEnabled !== savedFreeShippingCelebrationEnabled;
 
     const handleSave = useCallback(() => {
         fetcher.submit(
@@ -247,10 +277,18 @@ export default function Customize() {
                 checkoutButtonColor: currentHex,
                 cartDrawerTitle: normalizedTitle,
                 freeShippingThreshold: normalizedThresholdStr,
+                freeShippingCelebrationEnabled: freeShippingCelebrationEnabled ? "true" : "false",
             },
             { method: "post" }
         );
-    }, [fetcher, shopId, currentHex, normalizedTitle, normalizedThresholdStr]);
+    }, [
+        fetcher,
+        shopId,
+        currentHex,
+        normalizedTitle,
+        normalizedThresholdStr,
+        freeShippingCelebrationEnabled,
+    ]);
 
     const handleDiscard = useCallback(() => {
         const resetColor = hexToHsbColor(savedHex);
@@ -258,8 +296,15 @@ export default function Customize() {
         setHexInput(savedHex.replace("#", ""));
         setTitle(savedTitle);
         setFreeShippingThreshold(savedFreeShippingThreshold);
+        setFreeShippingCelebrationEnabled(savedFreeShippingCelebrationEnabled);
         shopify.saveBar.hide("customize-save-bar");
-    }, [savedHex, savedTitle, savedFreeShippingThreshold, shopify]);
+    }, [
+        savedHex,
+        savedTitle,
+        savedFreeShippingThreshold,
+        savedFreeShippingCelebrationEnabled,
+        shopify,
+    ]);
 
     useEffect(() => {
         if (fetcher.state === "idle" && fetcher.data?.ok) {
@@ -269,6 +314,9 @@ export default function Customize() {
             const nextThreshold = String(fetcher.data.freeShippingThreshold ?? 0);
             setSavedFreeShippingThreshold(nextThreshold);
             setFreeShippingThreshold(nextThreshold);
+            const nextCeleb = Boolean(fetcher.data.freeShippingCelebrationEnabled);
+            setSavedFreeShippingCelebrationEnabled(nextCeleb);
+            setFreeShippingCelebrationEnabled(nextCeleb);
             shopify.toast.show("Cart drawer settings saved");
         }
     }, [fetcher.state, fetcher.data, shopify]);
@@ -344,6 +392,34 @@ export default function Customize() {
                     </Card>
                     <Card>
                         <BlockStack gap="300">
+                            <InlineStack align="space-between" blockAlign="center" gap="400" wrap={false}>
+                                <BlockStack gap="100">
+                                    <Text as="span" variant="bodyMd" fontWeight="semibold">
+                                        Free shipping celebration
+                                    </Text>
+                                    <Text as="span" variant="bodySm" tone="subdued">
+                                        When on, shoppers see the animated celebration when their cart qualifies for free shipping. Uses the storefront app proxy so changes apply without a full page refresh.
+                                    </Text>
+                                </BlockStack>
+                                <Button
+                                    pressed={freeShippingCelebrationEnabled}
+                                    variant={freeShippingCelebrationEnabled ? "primary" : "secondary"}
+                                    onClick={() =>
+                                        setFreeShippingCelebrationEnabled((v) => !v)
+                                    }
+                                    accessibilityLabel={
+                                        freeShippingCelebrationEnabled
+                                            ? "Turn off free shipping celebration"
+                                            : "Turn on free shipping celebration"
+                                    }
+                                >
+                                    {freeShippingCelebrationEnabled ? "On" : "Off"}
+                                </Button>
+                            </InlineStack>
+                        </BlockStack>
+                    </Card>
+                    <Card>
+                        <BlockStack gap="300">
                             <Text as="h2" variant="headingSm">Accent Color</Text>
                             <InlineStack gap="400" blockAlign="center">
                                 <ColorPicker onChange={handleColorPickerChange} color={color} />
@@ -410,6 +486,7 @@ export default function Customize() {
                                 ? parseInt(normalizedThresholdStr, 10)
                                 : undefined
                         }
+                        freeShippingCelebrationEnabled={freeShippingCelebrationEnabled}
                     />
                 </Layout.Section>
             </Layout>

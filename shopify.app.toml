@@ -29,3 +29,8 @@ redirect_urls = ["https://04010a900caa.ngrok-free.app/auth/callback", "https://0
 
 [pos]
 embedded = false
+
+[app_proxy]
+url = "/apps/cart-drawer-settings"
+subpath = "cart-drawer-settings"
+prefix = "apps"
