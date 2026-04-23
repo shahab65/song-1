@@ -1,0 +1,21 @@
+---
+description: Cart drawer storefront dev — no implicit app proxy or deploy pressure
+alwaysApply: true
+---
+
+# Storefront cart drawer and deployment
+
+## Do not add an app proxy (or similar) unless asked
+
+- Do **not** introduce **Shopify app proxies**, extra Remix “public settings” routes, or other **hosted bridges** so the theme extension can read admin metafields without a reload, **unless the user explicitly requests that architecture**.
+- The default model here: **`window.gami` is set once from Liquid** when the page renders. Cart drawer React reads that object. **Admin metafield changes** on the storefront are reflected after a **full page reload** (or whatever flow the user documents), not via background `fetch` to the app.
+
+## Deployment and instructions
+
+- **Do not** tell the user they “must redeploy” or “must push” after every small change. Treat **deploy** (`shopify app deploy`, extension deploy, production build) as **their decision and timing**.
+- It is fine to **mention** that production uses built assets from `cart-drawer-ui` when explaining how something works; avoid framing it as a mandatory next step after every edit.
+
+## Local development (fbDebug)
+
+- When the cart attribute **`fbDebug`** is `true`, `cart-drawer.liquid` loads the cart drawer from **localhost Vite** (HMR). That is the intended **inner-loop** workflow.
+- Prefer extending or documenting that path over adding server round-trips for settings during development.

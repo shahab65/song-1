@@ -1,4 +1,5 @@
 import type { ICart, ICartItem } from '../types/ICart';
+import { sumLineItemsMinor } from './deriveCartTotalMinor';
 
 export const mergeAddedItemsToCartState = (cartState: ICart, addedItems: ICartItem[]): ICart => {
     // Start with a copy of existing cart items
@@ -33,9 +34,14 @@ export const mergeAddedItemsToCartState = (cartState: ICart, addedItems: ICartIt
         totalItemCount += item.quantity;
     }
 
+    const mergedMinor = sumLineItemsMinor(finalItems);
+
     return {
         ...cartState,
         items: finalItems,
-        item_count: totalItemCount
+        item_count: totalItemCount,
+        total_price: mergedMinor,
+        items_subtotal_price: mergedMinor,
+        original_total_price: mergedMinor,
     };
 };

@@ -6,6 +6,7 @@ import { Product } from '../Product/Product';
 import { RecommendedProductsCarousel } from '../RecommendedProduct/RecommendedProductsCarousel';
 import { getRecommendedProducts, type IRecommendedProduct } from '../../utils/getRecommendedProduct';
 import { FreeShippingProgress } from '../FreeShippingProgress/FreeShippingProgress';
+import { deriveCartTotalMinor } from '../../utils/deriveCartTotalMinor';
 
 type AnimationType = 'slide-right' | 'slide-left';
 
@@ -128,7 +129,7 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
           typeof freeShippingThresholdMinor === 'number' &&
           freeShippingThresholdMinor > 0 && (
             <FreeShippingProgress
-              currentTotalMinor={cart.total_price}
+              currentTotalMinor={deriveCartTotalMinor(cart)}
               thresholdMinor={freeShippingThresholdMinor}
               currency={cart.currency}
               celebrationEnabled={freeShippingCelebrationEnabled}

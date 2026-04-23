@@ -65,10 +65,11 @@ export const action = async ({ request }) => {
         return { ok: false };
     }
 
-    const freeShippingThresholdNum = Math.max(
-        0,
-        Math.floor(parseInt(freeShippingThresholdRaw, 10) || 0),
-    );
+    // Input is in major currency units (e.g. "50" = £50.00). Store as minor units (5000).
+    const majorInput = parseFloat(freeShippingThresholdRaw.replace(/,/g, ""));
+    const freeShippingThresholdNum = Number.isFinite(majorInput) && majorInput > 0
+        ? Math.max(0, Math.round(majorInput * 100))
+        : 0;
     const freeShippingCelebrationEnabled = freeShippingCelebrationRaw === "true";
 
     const response = await admin.graphql(
@@ -230,11 +231,15 @@ export default function Customize() {
     const [savedHex, setSavedHex] = useState(initialHex);
     const [color, setColor] = useState(() => hexToHsbColor(initialHex));
     const [hexInput, setHexInput] = useState(initialHex.replace("#", ""));
+    // Merchant-facing value is in major currency units; stored metafield is minor.
+    const initialThresholdMajor = initialFreeShippingThreshold
+        ? String(initialFreeShippingThreshold / 100)
+        : "0";
     const [freeShippingThreshold, setFreeShippingThreshold] = useState(
-        String(initialFreeShippingThreshold || 0),
+        initialThresholdMajor,
     );
     const [savedFreeShippingThreshold, setSavedFreeShippingThreshold] = useState(
-        String(initialFreeShippingThreshold || 0),
+        initialThresholdMajor,
     );
     const [freeShippingCelebrationEnabled, setFreeShippingCelebrationEnabled] = useState(
         Boolean(initialFreeShippingCelebrationEnabled),
@@ -263,7 +268,11 @@ export default function Customize() {
 
     const currentHex = hsbToHex(color).toLowerCase();
     const normalizedTitle = title.trim() || "Cart";
-    const normalizedThresholdStr = String(Math.max(0, Math.floor(parseInt(freeShippingThreshold, 10) || 0)));
+    const normalizedThresholdMajor = (() => {
+        const n = parseFloat(String(freeShippingThreshold).replace(/,/g, ""));
+        return Number.isFinite(n) && n > 0 ? String(n) : "0";
+    })();
+    const normalizedThresholdStr = normalizedThresholdMajor;
     const hasChanges =
         currentHex !== savedHex ||
         normalizedTitle !== savedTitle ||
@@ -311,9 +320,12 @@ export default function Customize() {
             setSavedHex(fetcher.data.checkoutButtonColor.toLowerCase());
             setSavedTitle(fetcher.data.cartDrawerTitle);
             setTitle(fetcher.data.cartDrawerTitle);
-            const nextThreshold = String(fetcher.data.freeShippingThreshold ?? 0);
-            setSavedFreeShippingThreshold(nextThreshold);
-            setFreeShippingThreshold(nextThreshold);
+            const nextThresholdMinor = Number(fetcher.data.freeShippingThreshold ?? 0);
+            const nextThresholdMajor = nextThresholdMinor > 0
+                ? String(nextThresholdMinor / 100)
+                : "0";
+            setSavedFreeShippingThreshold(nextThresholdMajor);
+            setFreeShippingThreshold(nextThresholdMajor);
             const nextCeleb = Boolean(fetcher.data.freeShippingCelebrationEnabled);
             setSavedFreeShippingCelebrationEnabled(nextCeleb);
             setFreeShippingCelebrationEnabled(nextCeleb);
@@ -383,11 +395,11 @@ export default function Customize() {
                             label="Free shipping minimum (cart subtotal)"
                             type="number"
                             min={0}
-                            step={1}
+                            step="0.01"
                             value={freeShippingThreshold}
                             onChange={setFreeShippingThreshold}
                             autoComplete="off"
-                            helpText="Same unit as Shopify cart totals: smallest currency amount (example: 5000 = $50.00 in USD). Use 0 to hide the progress bar on the storefront."
+                            helpText="In your store currency (e.g. 50 = £50.00). Use 0 to hide the progress bar on the storefront."
                         />
                     </Card>
                     <Card>
@@ -398,7 +410,7 @@ export default function Customize() {
                                         Free shipping celebration
                                     </Text>
                                     <Text as="span" variant="bodySm" tone="subdued">
-                                        When on, shoppers see the animated celebration when their cart qualifies for free shipping. Uses the storefront app proxy so changes apply without a full page refresh.
+                                        When on, shoppers see the animated celebration when their cart qualifies for free shipping. Storefront reads this from the theme after a full page load (or your fbDebug + localhost dev flow).
                                     </Text>
                                 </BlockStack>
                                 <Button

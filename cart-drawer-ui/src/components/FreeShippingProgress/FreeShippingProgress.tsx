@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./FreeShippingProgress.module.css";
 import { ShippingUnlockedCelebration } from "./ShippingUnlockedCelebration";
+import { coerceMoneyMinor } from "../../utils/coerceMoneyMinor";
 
 export interface FreeShippingProgressProps {
   /** Cart `total_price` (smallest currency unit). */
@@ -25,14 +26,13 @@ export function FreeShippingProgress({
   currency,
   celebrationEnabled = true,
 }: FreeShippingProgressProps) {
-  const thresholdOk =
-    Number.isFinite(thresholdMinor) && thresholdMinor > 0;
+  const totalMinor = coerceMoneyMinor(currentTotalMinor);
+  const threshold = coerceMoneyMinor(thresholdMinor);
+  const thresholdOk = threshold > 0;
 
   const [showViewportCelebration, setShowViewportCelebration] =
     useState(false);
-  const wasUnlockedRef = useRef(
-    thresholdOk && currentTotalMinor >= thresholdMinor,
-  );
+  const wasUnlockedRef = useRef(thresholdOk && totalMinor >= threshold);
 
   const closeCelebration = useCallback(() => {
     setShowViewportCelebration(false);
@@ -40,17 +40,12 @@ export function FreeShippingProgress({
 
   useEffect(() => {
     if (!thresholdOk || !celebrationEnabled) return;
-    const now = currentTotalMinor >= thresholdMinor;
+    const now = totalMinor >= threshold;
     if (now && !wasUnlockedRef.current) {
       setShowViewportCelebration(true);
     }
     wasUnlockedRef.current = now;
-  }, [
-    celebrationEnabled,
-    currentTotalMinor,
-    thresholdMinor,
-    thresholdOk,
-  ]);
+  }, [celebrationEnabled, threshold, thresholdOk, totalMinor]);
 
   useEffect(() => {
     if (!celebrationEnabled) {
@@ -62,11 +57,13 @@ export function FreeShippingProgress({
     return null;
   }
 
-  const pct = Math.round(
-    Math.min(100, (Math.max(0, currentTotalMinor) / thresholdMinor) * 100),
-  );
-  const remaining = Math.max(0, thresholdMinor - currentTotalMinor);
-  const unlocked = currentTotalMinor >= thresholdMinor;
+  const rawPct = (Math.max(0, totalMinor) / threshold) * 100;
+  const pct = Number.isFinite(rawPct)
+    ? Math.min(100, Math.max(0, rawPct))
+    : 0;
+  const remaining = Math.max(0, threshold - totalMinor);
+  const unlocked = totalMinor >= threshold;
+  const fillPct = unlocked ? 100 : pct;
 
   return (
     <div className={styles.wrap} role="status" aria-live="polite">
@@ -82,18 +79,29 @@ export function FreeShippingProgress({
           : `Add ${formatMoney(remaining, currency)} more for free shipping`}
       </p>
       <div
-        className={styles.track}
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={unlocked ? 100 : pct}
+        aria-valuenow={Math.round(fillPct)}
         aria-label="Progress toward free shipping minimum"
-      >
-        <div
-          className={`${styles.fill} ${unlocked ? styles.fillComplete : ""}`}
-          style={{ width: `${unlocked ? 100 : pct}%` }}
-        />
-      </div>
+        data-fs-total={totalMinor}
+        data-fs-threshold={threshold}
+        data-fs-pct={fillPct.toFixed(2)}
+        style={{
+          display: "block",
+          width: "100%",
+          height: "10px",
+          minHeight: "10px",
+          maxHeight: "10px",
+          border: "1px solid rgba(0,0,0,0.15)",
+          borderRadius: "9999px",
+          boxSizing: "border-box",
+          background: `linear-gradient(to right, ${
+            unlocked ? "#2e7d32" : "#1a1a1a"
+          } 0%, ${unlocked ? "#2e7d32" : "#1a1a1a"} ${fillPct}%, #d4d4d4 ${fillPct}%, #d4d4d4 100%)`,
+          transition: "background 0.2s ease-out",
+        }}
+      />
     </div>
   );
 }

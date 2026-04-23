@@ -26,9 +26,12 @@
   window.gami = window.gami || {};
   // Pass cart data from Liquid to React
   window.gami.cart = {{ cart | json }};
-  window.gami.checkoutButtonColor = {{ shop.metafields.custom.checkout_button_color.value | json }};
-  window.gami.cartDrawerTitle = {{ shop.metafields.custom.cart_drawer_title.value | json }};
-  window.gami.freeShippingThreshold = {{ shop.metafields.custom.free_shipping_threshold.value | default: 0 | json }};
+  {% assign mf_checkout_color = shop.metafields.custom.checkout_button_color %}
+  window.gami.checkoutButtonColor = {% if mf_checkout_color == blank %}null{% else %}{{ mf_checkout_color.value | json }}{% endif %};
+  {% assign mf_drawer_title = shop.metafields.custom.cart_drawer_title %}
+  window.gami.cartDrawerTitle = {% if mf_drawer_title == blank %}null{% else %}{{ mf_drawer_title.value | json }}{% endif %};
+  {% assign mf_fs_threshold = shop.metafields.custom.free_shipping_threshold %}
+  window.gami.freeShippingThreshold = {% if mf_fs_threshold == blank %}0{% else %}{{ mf_fs_threshold.value | default: 0 | json }}{% endif %};
   {% assign celeb = shop.metafields.custom.free_shipping_celebration_enabled %}
   window.gami.freeShippingCelebrationEnabled = {% if celeb == blank %}true{% else %}{{ celeb.value | json }}{% endif %};
 </script>
