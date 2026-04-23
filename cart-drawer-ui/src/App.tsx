@@ -5,6 +5,7 @@ import { useCart } from "./hooks/useCart";
 import { CartDrawer } from "./components/CartDrawer/CartDrawer";
 import type { ICartItem } from "./types/ICart";
 import { parseGamiCelebrationFlag } from "./utils/parseGamiCelebrationFlag";
+import { parseGamiFreeShippingBarColors } from "./utils/parseGamiFreeShippingBarColors";
 import { parseGamiThresholdMinor } from "./utils/parseGamiThresholdMinor";
 
 // Change this to switch animation types:
@@ -22,6 +23,11 @@ function App() {
   const freeShippingCelebrationEnabled = parseGamiCelebrationFlag(
     window.gami?.freeShippingCelebrationEnabled,
   );
+  const {
+    trackColor: freeShippingProgressTrackColor,
+    fillColor: freeShippingProgressFillColor,
+    unlockedColor: freeShippingProgressUnlockedColor,
+  } = parseGamiFreeShippingBarColors();
 
   const openCart = useCallback(() => {
     setIsOpen(true);
@@ -66,6 +72,9 @@ function App() {
       checkoutButtonColor={checkoutButtonColor}
       freeShippingThresholdMinor={freeShippingThresholdMinor}
       freeShippingCelebrationEnabled={freeShippingCelebrationEnabled}
+      freeShippingProgressTrackColor={freeShippingProgressTrackColor}
+      freeShippingProgressFillColor={freeShippingProgressFillColor}
+      freeShippingProgressUnlockedColor={freeShippingProgressUnlockedColor}
     />
   );
 }

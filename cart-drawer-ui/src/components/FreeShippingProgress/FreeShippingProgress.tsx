@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import styles from "./FreeShippingProgress.module.css";
 import { ShippingUnlockedCelebration } from "./ShippingUnlockedCelebration";
 import { coerceMoneyMinor } from "../../utils/coerceMoneyMinor";
+import {
+  DEFAULT_FREE_SHIPPING_FILL_COLOR,
+  DEFAULT_FREE_SHIPPING_TRACK_COLOR,
+  DEFAULT_FREE_SHIPPING_UNLOCKED_COLOR,
+} from "../../utils/parseGamiFreeShippingBarColors";
 
 export interface FreeShippingProgressProps {
   /** Cart `total_price` (smallest currency unit). */
@@ -11,6 +16,12 @@ export interface FreeShippingProgressProps {
   currency: string;
   /** When false, do not show the viewport celebration on unlock. */
   celebrationEnabled?: boolean;
+  /** Empty / remainder of the bar (hex). */
+  trackColor?: string;
+  /** Filled portion before threshold (hex). */
+  fillColor?: string;
+  /** Full bar once threshold reached (hex). */
+  unlockedColor?: string;
 }
 
 function formatMoney(minor: number, currency: string) {
@@ -25,6 +36,9 @@ export function FreeShippingProgress({
   thresholdMinor,
   currency,
   celebrationEnabled = true,
+  trackColor = DEFAULT_FREE_SHIPPING_TRACK_COLOR,
+  fillColor = DEFAULT_FREE_SHIPPING_FILL_COLOR,
+  unlockedColor = DEFAULT_FREE_SHIPPING_UNLOCKED_COLOR,
 }: FreeShippingProgressProps) {
   const totalMinor = coerceMoneyMinor(currentTotalMinor);
   const threshold = coerceMoneyMinor(thresholdMinor);
@@ -97,8 +111,8 @@ export function FreeShippingProgress({
           borderRadius: "9999px",
           boxSizing: "border-box",
           background: `linear-gradient(to right, ${
-            unlocked ? "#2e7d32" : "#1a1a1a"
-          } 0%, ${unlocked ? "#2e7d32" : "#1a1a1a"} ${fillPct}%, #d4d4d4 ${fillPct}%, #d4d4d4 100%)`,
+            unlocked ? unlockedColor : fillColor
+          } 0%, ${unlocked ? unlockedColor : fillColor} ${fillPct}%, ${trackColor} ${fillPct}%, ${trackColor} 100%)`,
           transition: "background 0.2s ease-out",
         }}
       />

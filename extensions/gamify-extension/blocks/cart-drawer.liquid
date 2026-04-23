@@ -34,6 +34,12 @@
   window.gami.freeShippingThreshold = {% if mf_fs_threshold == blank %}0{% else %}{{ mf_fs_threshold.value | default: 0 | json }}{% endif %};
   {% assign celeb = shop.metafields.custom.free_shipping_celebration_enabled %}
   window.gami.freeShippingCelebrationEnabled = {% if celeb == blank %}true{% else %}{{ celeb.value | json }}{% endif %};
+  {% assign mf_fs_track = shop.metafields.custom.free_shipping_progress_track_color %}
+  window.gami.freeShippingProgressTrackColor = {% if mf_fs_track == blank %}null{% else %}{{ mf_fs_track.value | json }}{% endif %};
+  {% assign mf_fs_fill = shop.metafields.custom.free_shipping_progress_fill_color %}
+  window.gami.freeShippingProgressFillColor = {% if mf_fs_fill == blank %}null{% else %}{{ mf_fs_fill.value | json }}{% endif %};
+  {% assign mf_fs_unlocked = shop.metafields.custom.free_shipping_progress_unlocked_color %}
+  window.gami.freeShippingProgressUnlockedColor = {% if mf_fs_unlocked == blank %}null{% else %}{{ mf_fs_unlocked.value | json }}{% endif %};
 </script>
 
 {% if debug_mode == 'true' %}

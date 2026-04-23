@@ -25,9 +25,13 @@ interface CartDrawerProps {
   freeShippingThresholdMinor?: number;
   /** Merchant toggle: show emoji celebration when free shipping unlocks. */
   freeShippingCelebrationEnabled?: boolean;
+  /** Free-shipping bar colors (hex); defaults if omitted. */
+  freeShippingProgressTrackColor?: string;
+  freeShippingProgressFillColor?: string;
+  freeShippingProgressUnlockedColor?: string;
 }
 
-export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor, freeShippingThresholdMinor, freeShippingCelebrationEnabled = true }: CartDrawerProps) {
+export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', cart, error, refetch, title = 'Cart', showOverlay = true, preview = false, checkoutButtonColor, freeShippingThresholdMinor, freeShippingCelebrationEnabled = true, freeShippingProgressTrackColor, freeShippingProgressFillColor, freeShippingProgressUnlockedColor }: CartDrawerProps) {
   const { isClosing, handleClose, shouldRender } = useCartDrawer({
     isOpen,
     onClose,
@@ -133,6 +137,9 @@ export function CartDrawer({ isOpen, onClose, animationType = 'slide-right', car
               thresholdMinor={freeShippingThresholdMinor}
               currency={cart.currency}
               celebrationEnabled={freeShippingCelebrationEnabled}
+              trackColor={freeShippingProgressTrackColor}
+              fillColor={freeShippingProgressFillColor}
+              unlockedColor={freeShippingProgressUnlockedColor}
             />
           )}
         <div className={styles.content}>
